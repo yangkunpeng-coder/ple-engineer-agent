@@ -9,3 +9,6 @@ runs/
 .idea/
 
 .vscode/
+
+# Task-local runtime data; never include in the competition build.
+/runtime/

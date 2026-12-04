@@ -46,10 +46,11 @@ import secrets
 import signal
 import sys
 import time
-from typing import Any
+from collections.abc import AsyncIterator, Callable, Coroutine
+from typing import Any, NotRequired, Protocol, TypedDict
 import urllib.parse
 
-from websockets.asyncio.server import serve as _ws_serve
+from websockets.asyncio.server import ServerConnection, serve as _ws_serve
 from websockets.exceptions import ConnectionClosed
 
 # Limits the evaluator enforces (docs/protocol.md). It counts a message past one
@@ -80,10 +81,19 @@ class TaskError(Exception):
   """Raised when the evaluator returns `ok: false` or a request is invalid."""
 
 
+class HTTPReply(TypedDict):
+  """Decoded HTTP response used by the task bridge and MCP transport."""
+
+  status: int
+  headers: dict[str, str]
+  body: bytes
+  truncated: NotRequired[bool]
+
+
 class Session:
   """One task session; requests may run concurrently and await their results."""
 
-  def __init__(self, ws: Any, task: dict[str, Any]):
+  def __init__(self, ws: ServerConnection, task: dict[str, Any]) -> None:
     self.ws = ws
     self.task = task
     self.instruction: str = task["instruction"]
@@ -322,7 +332,7 @@ class Session:
       headers: dict[str, str] | None = None,
       body: bytes = b"",
       timeout_sec: int = 120,
-  ) -> dict[str, Any]:
+  ) -> HTTPReply:
     """Performs an HTTP request inside the task container to an MCP server.
 
     Args:
@@ -374,9 +384,22 @@ class Session:
     )
     if not result.get("ok", True):
       raise TaskError(result.get("error"))
+    status: object = result.get("status")
+    raw_headers: object = result.get("headers")
+    if raw_headers is None:
+      raw_headers = {}
+    if not isinstance(status, int) or isinstance(status, bool) or not 100 <= status <= 599:
+      raise TaskError("http: invalid response status")
+    if not isinstance(raw_headers, dict):
+      raise TaskError("http: invalid response headers")
+    headers_out: dict[str, str] = {}
+    for key, value in raw_headers.items():
+      if not isinstance(key, str) or not isinstance(value, str):
+        raise TaskError("http: invalid response headers")
+      headers_out[key] = value
     return {
-        "status": result["status"],
-        "headers": result.get("headers") or {},
+        "status": status,
+        "headers": headers_out,
         "body": base64.b64decode(result.get("body_b64") or ""),
         "truncated": bool(result.get("truncated")),
     }
@@ -547,7 +570,10 @@ def mcp_allows(url: str, servers: list[dict[str, Any]]) -> bool:
   return False
 
 
-async def _session(ws: Any, handler: Any) -> None:
+TaskHandler = Callable[[Session], Coroutine[Any, Any, str | None]]
+
+
+async def _session(ws: ServerConnection, handler: TaskHandler) -> None:
   """Handles a single evaluator WebSocket connection from `task` to `done`.
 
   Args:
@@ -646,7 +672,7 @@ async def _session(ws: Any, handler: Any) -> None:
       t.cancel()
 
 
-async def serve_forever(handler: Any, port: int | None = None) -> None:
+async def serve_forever(handler: TaskHandler, port: int | None = None) -> None:
   """Listens for evaluator WebSocket connections on `port` indefinitely.
 
   Args:
@@ -655,7 +681,7 @@ async def serve_forever(handler: Any, port: int | None = None) -> None:
   """
   port = int(port or os.environ.get("PORT", 8765))
 
-  async def on_connect(ws):
+  async def on_connect(ws: ServerConnection) -> None:
     await _session(ws, handler)
 
   async with _ws_serve(
@@ -665,7 +691,7 @@ async def serve_forever(handler: Any, port: int | None = None) -> None:
     await asyncio.Future()
 
 
-def run(handler: Any, port: int | None = None) -> None:
+def run(handler: TaskHandler, port: int | None = None) -> None:
   """Serves `handler(session)` on `$PORT` until interrupted.
 
   Args:
@@ -693,11 +719,11 @@ class Relay:
   `write_file`, which is forwarded in `WRITE_CHUNK`-sized parts).
   """
 
-  def __init__(self, session: Session):
+  def __init__(self, session: Session) -> None:
     self.session = session
     self.token = secrets.token_hex(16)
     self.url = ""
-    self._server = None
+    self._server: asyncio.Server | None = None
 
   async def __aenter__(self) -> Relay:
     self._server = await asyncio.start_server(
@@ -707,10 +733,12 @@ class Relay:
     self.url = f"http://127.0.0.1:{port}/{self.token}"
     return self
 
-  async def __aexit__(self, *exc) -> None:
-    self._server.close()
-    with contextlib.suppress(Exception):
-      await asyncio.wait_for(self._server.wait_closed(), 2)
+  async def __aexit__(self, *exc: object) -> None:
+    server = self._server
+    if server is not None:
+      server.close()
+      with contextlib.suppress(Exception):
+        await asyncio.wait_for(server.wait_closed(), 2)
 
   def mcp_url(self, name: str) -> str:
     """Returns the local relay proxy URL for the task MCP server `name`.
@@ -826,10 +854,10 @@ class Relay:
     try:
       if route == "exec":
         result = await self.session.exec(
-            fields.get("command"), fields.get("timeout_sec", 120)
+            _text("exec: the command", fields.get("command")), fields.get("timeout_sec", 120)
         )
       elif route == "read_file":
-        result = await self.session.read_result(fields.get("path"))
+        result = await self.session.read_result(_text("read_file: the path", fields.get("path")))
       else:
         # the evaluator requires it too; "" writes an empty file
         encoded = fields.get("content_b64")
@@ -847,7 +875,7 @@ class Relay:
         result = {
             "ok": True,
             "size": await self.session.write_file(
-                fields.get("path"), data, bool(fields.get("append"))
+                _text("write_file: the path", fields.get("path")), data, bool(fields.get("append"))
             ),
         }
     except TaskError as exc:
@@ -934,7 +962,7 @@ class Relay:
           {"Content-Type": "application/json"},
           json.dumps({"error": str(exc)}).encode(),
       )
-    if reply["truncated"]:
+    if reply.get("truncated", False):
       return (
           502,
           {},
@@ -984,6 +1012,15 @@ class MCPError(RuntimeError):
   """Raised when an MCP server returns an HTTP/JSON-RPC error or bad reply."""
 
 
+class MCPTransport(Protocol):
+  """HTTP subset of Session required by MCPClient (also usable by test doubles)."""
+
+  async def http(
+      self, url: str, method: str, headers: dict[str, str], body: bytes,
+      *, timeout_sec: int,
+  ) -> HTTPReply: ...
+
+
 class MCPClient:
   """Streamable-HTTP MCP client calling a task's MCP server via `Session.http`.
 
@@ -996,12 +1033,12 @@ class MCPClient:
 
   def __init__(
       self,
-      session: Session,
+      session: MCPTransport,
       url: str,
       *,
       client: str = "harness",
       timeout_sec: int = 300,
-  ):
+  ) -> None:
     self.session, self.url, self.client, self.timeout_sec = (
         session,
         url,
@@ -1032,10 +1069,10 @@ class MCPClient:
       The JSON-RPC `result` dictionary, or `None` when `notify` is `True`.
 
     Raises:
-      MCPError: If the response is truncated, has an HTTP status >= 400, returns
+      MCPError: If the response is truncated, has a non-2xx HTTP status, returns
         a JSON-RPC error object, or contains no matching response message.
     """
-    message = {
+    message: dict[str, Any] = {
         "jsonrpc": "2.0",
         "method": method,
         **({"params": params} if params is not None else {}),
@@ -1056,18 +1093,20 @@ class MCPClient:
     for key, value in reply["headers"].items():
       if key.lower() == "mcp-session-id":
         self.headers["Mcp-Session-Id"] = value
+    if not 200 <= reply["status"] < 300:
+      body = reply["body"].decode("utf-8", "replace")
+      raise MCPError(f"{method}: HTTP {reply['status']}: {body[:300]!r}")
     if notify:
       return None
     body = reply["body"].decode("utf-8", "replace")
-    if reply["status"] >= 400:
-      raise MCPError(f"{method}: HTTP {reply['status']}: {body[:300]!r}")
     for answer in self.messages(body):
       if answer.get("id") == message["id"]:
         if "error" in answer:
           raise MCPError(f"{method}: {answer['error']}")
-        return (
-            answer["result"] if isinstance(answer.get("result"), dict) else {}
-        )
+        result = answer.get("result")
+        if not isinstance(result, dict):
+          raise MCPError(f"{method}: expected an object result")
+        return result
     raise MCPError(f"{method}: no answer in {body[:300]!r}")
 
   @staticmethod
@@ -1119,6 +1158,8 @@ class MCPClient:
             "clientInfo": {"name": self.client, "version": "1.0"},
         },
     )
+    if result is None:
+      raise MCPError("initialize: missing result")
     version = result.get("protocolVersion")
     self.headers["MCP-Protocol-Version"] = (
         version if isinstance(version, str) and version else self.VERSION
@@ -1139,7 +1180,11 @@ class MCPClient:
     tools, cursor = [], None
     for _ in range(max_pages):
       page = await self.rpc("tools/list", {"cursor": cursor} if cursor else {})
-      found = page.get("tools") if isinstance(page.get("tools"), list) else []
+      if page is None:
+        raise MCPError("tools/list: missing result")
+      found = page.get("tools")
+      if not isinstance(found, list):
+        raise MCPError("tools/list: expected a tools array")
       tools += [
           {
               **t,
@@ -1156,8 +1201,10 @@ class MCPClient:
           and t["name"]
       ]
       cursor = page.get("nextCursor")
-      if not cursor:
+      if cursor is None or cursor == "":
         break
+      if not isinstance(cursor, str):
+        raise MCPError("tools/list: invalid nextCursor")
     return tools
 
   async def call_tool(
@@ -1172,7 +1219,10 @@ class MCPClient:
     Returns:
       The `tools/call` result dictionary from the MCP server.
     """
-    return await self.rpc("tools/call", {"name": name, "arguments": arguments})
+    result = await self.rpc("tools/call", {"name": name, "arguments": arguments})
+    if result is None:
+      raise MCPError("tools/call: missing result")
+    return result
 
 
 _REASONS = {
@@ -1197,7 +1247,7 @@ _CHUNK_LINE = re.compile(rb"([0-9A-Fa-f]{1,16})(;[\t\x20-\x7e]*)?\r\n")
 class BadRequest(Exception):  # pylint: disable=g-bad-exception-name
   """Raised when the relay rejects an HTTP request and closes the connection."""
 
-  def __init__(self, status: int, message: str):
+  def __init__(self, status: int, message: str) -> None:
     super().__init__(message)
     self.status = status
 
@@ -1346,7 +1396,7 @@ class Finished:
   stopped: bool = False  # stopped before the deadline (stop_before_sec)
 
 
-async def lines(stream: asyncio.StreamReader, max_line: int = MAX_LINE):
+async def lines(stream: asyncio.StreamReader, max_line: int = MAX_LINE) -> AsyncIterator[bytes]:
   """Yields lines from `stream` without line breaks, skipping oversized lines.
 
   Splits each read chunk by offset and trims the buffer once per chunk so many
@@ -1430,7 +1480,7 @@ async def run_process(
     env: dict[str, str] | None = None,
     cwd: str | None = None,
     stdin: bytes | None = None,
-    on_line: Any = None,
+    on_line: Callable[[bytes], Coroutine[Any, Any, None]] | None = None,
     stop_before_sec: float = 60,
     log_prefix: str = "",
 ) -> Finished:
@@ -1466,19 +1516,28 @@ async def run_process(
   )
   err: list[str] = []
 
-  async def feed():
+  async def feed() -> None:
+    writer = proc.stdin
+    if stdin is None or writer is None:
+      raise RuntimeError("subprocess stdin pipe is unavailable")
     with contextlib.suppress(ConnectionError):
-      proc.stdin.write(stdin)
-      await proc.stdin.drain()
-      proc.stdin.close()
+      writer.write(stdin)
+      await writer.drain()
+      writer.close()
 
-  async def pump_out():
-    async for line in lines(proc.stdout):
+  async def pump_out() -> None:
+    reader = proc.stdout
+    if reader is None or on_line is None:
+      raise RuntimeError("subprocess stdout pipe or callback is unavailable")
+    async for line in lines(reader):
       with contextlib.suppress(Exception):
         await on_line(line)
 
-  async def pump_err():
-    async for line in lines(proc.stderr):
+  async def pump_err() -> None:
+    reader = proc.stderr
+    if reader is None:
+      raise RuntimeError("subprocess stderr pipe is unavailable")
+    async for line in lines(reader):
       text = line.decode("utf-8", "replace").rstrip()
       err.append(text[:2000])  # a line can be MAX_LINE long
       del err[:-50]
@@ -1488,7 +1547,7 @@ async def run_process(
 
   pumps = asyncio.gather(
       pump_err(),
-      *([pump_out()] if on_line else []),
+      *([pump_out()] if on_line is not None else []),
       *([feed()] if stdin is not None else []),
   )
   left = session.time_left()
@@ -1496,12 +1555,13 @@ async def run_process(
   stopped = False
   try:
     await asyncio.wait_for(asyncio.shield(proc.wait()), run_for)
-  except asyncio.TimeoutError:
+  except TimeoutError:
     stopped = True
-    await session.log(
-        f"{log_prefix}stopped {max(left, 0) - run_for:.0f} s before the time"
-        " limit"
-    )
+    if left is not None and run_for is not None:
+      await session.log(
+          f"{log_prefix}stopped {max(left, 0) - run_for:.0f} s before the time"
+          " limit"
+      )
   finally:
     await asyncio.shield(_stop(proc))
     with contextlib.suppress(Exception):
@@ -1510,7 +1570,7 @@ async def run_process(
   return Finished(code, "\n".join(err), stopped)
 
 
-async def _stop(proc: Any) -> None:
+async def _stop(proc: asyncio.subprocess.Process) -> None:
   """Stops `proc`'s process group with `SIGTERM`, escalating to `SIGKILL`.
 
   Waits up to 5 seconds for the group leader to exit after `SIGTERM`, then sends

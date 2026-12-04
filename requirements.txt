@@ -1,2 +1,13 @@
 openai==3.26.1
 websockets==15.0.1
+pydantic==2.13.5
+jsonschema==4.26.0
+
+pypdf==5.9.0
+openpyxl==3.1.5
+python-docx==1.2.0
+ezdxf==1.4.4
+shapely==2.1.2
+Pillow==12.3.0
+# Headless image matching; NumPy supplied by OpenCV/ezdxf.
+opencv-python-headless==4.13.0.92

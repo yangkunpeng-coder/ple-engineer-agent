@@ -1,47 +1,32 @@
-# minimal: a short tool-calling loop on Gemini 3.8 Flash
+# PLE-EngineerAgent
 
-The smallest complete harness in this repository (under 250 lines of code in
-`serve.py`, built on `taskbridge.py`) and the easiest starting point for a
-custom agent. It calls the Google-sponsored `google-cloud/gemini-3.8-flash`
-model, so it needs no API key.
+面向 PLE 工程任务的 Agent Harness。项目复用 TaskBridge、Python Tool System、任务提供的 MCP、Context System 和任务内 Memory，目标是完成可验证的工程交付物。
 
-## How it works
+## Agent Loop V1
 
-`solve(session)` in `serve.py` implements the entire agent loop:
+`serve.py` 使用两个逻辑角色，复用同一个任务模型：
 
-1. Sends a concise system prompt, the task instruction, and three tools (`bash`, `read_file`, and `write_file`).
-2. Executes each tool call inside the task container via `session.exec`,
-   `session.read_file`, or `session.write_file`, and returns the output to the
-   model along with the remaining task time in minutes.
-3. When the model responds without calling a tool, that response becomes
-   `final_message`. If a response is empty or truncated at the token limit, the
-   loop nudges the model to continue (up to `MAX_NUDGES = 3` times) and
-   concatenates truncated replies.
-4. Four minutes before the task deadline (`WRAP_UP_SEC`), any in-flight model call is cancelled and the model is asked for its final summary with `tool_choice="none"`.
-5. Transient API failures (`429`, `5xx`, or dropped connections) are logged and retried with backoff (`RETRY_WAITS`, 5 seconds to 2 minutes, stopping before the wrap-up deadline) without polluting the conversation history. If the endpoint returns a `400` context-length error, the older half of long tool outputs is trimmed to the first 1,000 characters (`CUT_KEEP`) and the call is retried.
+1. **Execution Agent**：以原始任务指令为固定目标，先检查输入，通过内部 `update_plan` 登记有序计划，再调用现有 Python/MCP 工具执行。只有新证据实质改变剩余方案时才更新计划。
+2. **Verification Agent**：在独立上下文中检查实际交付物，只使用只读检查工具，输出 `PASS` 或具体 `FAIL` 问题。
+3. 验证失败时，将问题反馈给 Execution Agent，进行最多一轮修复，再次验证。验证结果是 Agent 侧复核，不等同于官方 Evaluator。
 
-Every non-empty text response updates `session.final_message` so `taskbridge`
-still sends the latest summary if the task is cancelled. Token usage is reported
-after each call via `session.usage`. Assistant messages are appended via
-`model_dump()` so provider-specific fields (like Gemini's thought signatures)
-are preserved across turns.
+架构与边界见 [`docs/agent_loop_design.md`](docs/agent_loop_design.md)。
 
-| File | Purpose |
+## 主要模块
+
+| 路径 | 职责 |
 |---|---|
-| `serve.py` | Agent loop and tool definitions |
-| `taskbridge.py` | Serve protocol implementation (shared across Python samples) |
-| `requirements.txt` | Pinned `openai` and `websockets` dependencies |
-| `submission.yaml` | Model declaration, build command, and server startup command |
+| `serve.py` | 任务入口、Execution/Verification 调度及模型调用循环 |
+| `agent_control.py` | 计划状态、内部计划工具、验证结果解析和只读 Shell 规则 |
+| `taskbridge.py` | PLE 运行协议和任务容器访问 |
+| `tool_system/` | Python/MCP 工具注册、Schema、适配和执行 |
+| `tools/` | 工程、文档、数据、CAD/BIM、验证和优化工具 |
+| `context_system/` | 当前模型请求上下文、预算和历史归档 |
+| `memory_system/` | 任务内 Markdown 工作记忆 |
+| `tests/` | 单元、工具和 Agent 集成测试 |
 
-## Customizing
+## 配置
 
-Because the OpenAI SDK reads `OPENAI_BASE_URL` and `OPENAI_API_KEY` (which the evaluator sets for every model), you can switch to any model in [`docs/models.md`](../../docs/models.md) just by changing `model_api` in `submission.yaml`.
+`submission.yaml` 是模型和启动配置入口。模型 API 由评测环境提供的 `OPENAI_BASE_URL` 和 `OPENAI_API_KEY` 配置；`MODEL_NAME` 由运行环境提供。项目不增加额外模型或运行依赖。
 
-- For models with smaller context windows, set a lower `MAX_OUTPUT_TOKENS` (default `32000`) under `env:` in `submission.yaml`.
-- To try it locally without a Google Cloud project for `kit/model_proxy`, set
-  `model_api: gemini/gemini-3.8-flash` and put `GEMINI_API_KEY` in your
-  environment or `--env-file`. That entry runs locally only; submit it with a
-  `google-cloud/<id>` model.
-- Always generate your `artifacts/` with the same `model_api` you submit.
-
-To keep the code minimal, this starter omits task MCP tools (so `kit check` prints a warning at the `mcp` stage), streaming, and compaction into notes (it only cuts old tool results once the context is full). See [`custom-openai`](../custom-openai/) for a full harness with those features, or [`plan-verify`](../plan-verify/) for a multi-role planner/worker/verifier loop built on `minimal`.
+主要预算参数位于 `serve.py`：验证预留时间、验证阶段时间、单轮修复时间和最大模型响应轮数。
