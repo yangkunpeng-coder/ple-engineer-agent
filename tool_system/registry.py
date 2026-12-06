@@ -24,6 +24,13 @@ class ToolRegistry:
             raise ToolDefinitionError(f"unknown tool source: {spec.source}")
         self._tools[spec.name] = spec
 
+    def unregister(self, name: str) -> ToolSpec:
+        """Remove and return a registered tool definition by exact name."""
+        try:
+            return self._tools.pop(name)
+        except KeyError:
+            raise ToolNotFoundError(f"no tool named {name}") from None
+
     def get(self, name: str) -> ToolSpec:
         try:
             return self._tools[name]

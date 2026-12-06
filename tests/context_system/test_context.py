@@ -58,6 +58,16 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(self.ctx.read_history(r)['content'], 'A' * 4000)
         self.assertNotIn('must retain 12 mm', str(self.ctx.build('new memory')))
 
+    def test_execution_plan_and_working_memory_have_distinct_budgeted_fields(self):
+        plan = "Produce a report. " * 20
+        memory = "Measured 17.42 mm at station M."
+        view = self.ctx.build(memory, execution_plan=plan)
+        data = json.loads(view[2]["content"].split("\n", 1)[1])
+        self.assertEqual(data, {"execution_plan": plan, "working_memory": memory})
+        self.assertGreater(self.ctx.assess([], memory, execution_plan=plan).tokens,
+                           self.ctx.assess([], memory).tokens)
+        self.assertNotIn("execution_plan", self.ctx.build(memory)[2]["content"])
+
     def test_full_memory_read_protected_at_insertion(self):
         self.call('memory', 'x' * 16384, preserve=True)
         self.assertEqual(self.ctx.build()[-1]['content'], 'x' * 16384)

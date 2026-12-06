@@ -1,0 +1,353 @@
+[
+  {
+    "task_id": "data-hall-mep-routing",
+    "title": "Clash-free MEP routing through a data hall",
+    "summary": "Reconstruct a data hall from seven drawing sheets and generate a clash-free IFC4 model routing cable tray, busway, and chilled-water piping.",
+    "query": "Clash-free MEP routing through a data hall. Reconstruct a data hall from seven drawing sheets and generate a clash-free IFC4 model routing cable tray, busway, and chilled-water piping.",
+    "expected_tools": [
+      "check_mep_clearances",
+      "check_rectilinear_network_3d",
+      "route_rectilinear_3d",
+      "write_ifc_extrusion_script"
+    ],
+    "discovery_query": "IFC MEP coordination 3D pipe cable tray busway route obstacles clash clearance sprinkler IFC4 model authoring"
+  },
+  {
+    "task_id": "fire-test-validation-memo",
+    "title": "Validation memo for a fire-resistance simulation against its test",
+    "summary": "Evaluate whether a fire-resistance simulation is validated against furnace test data and write an engineering validation memo.",
+    "query": "Validation memo for a fire-resistance simulation against its test. Evaluate whether a fire-resistance simulation is validated against furnace test data and write an engineering validation memo.",
+    "expected_tools": [
+      "calculate_validation_error",
+      "audit_test_matrix"
+    ],
+    "discovery_query": "fire resistance simulation validation furnace test measured data error uncertainty tolerance test matrix"
+  },
+  {
+    "task_id": "data-hall-mep-routing-offset",
+    "title": "Clash-free MEP routing through a data hall on an offset structural grid",
+    "summary": "Route MEP systems through a data hall where the structural grid is offset from the floor tiles, clearing a cross-aisle and 104 sprinkler heads.",
+    "query": "Clash-free MEP routing through a data hall on an offset structural grid. Route MEP systems through a data hall where the structural grid is offset from the floor tiles, clearing a cross-aisle and 104 sprinkler heads.",
+    "expected_tools": [
+      "check_mep_clearances",
+      "check_rectilinear_network_3d",
+      "route_rectilinear_3d",
+      "write_ifc_extrusion_script"
+    ],
+    "discovery_query": "data hall MEP 3D route obstacle avoidance sprinkler clearance IFC cable tray busway chilled water IFC4 model authoring"
+  },
+  {
+    "task_id": "eor-review-corrections",
+    "title": "Issue an engineer-of-record review's corrections to two bid packages",
+    "summary": "Incorporate engineer-of-record markups into an issued drawing revision across two bid packages, including comment dispositions, sheet index updates, and change documentation.",
+    "query": "Issue an engineer-of-record review's corrections to two bid packages. Incorporate engineer-of-record markups into an issued drawing revision across two bid packages, including comment dispositions, sheet index updates, and change documentation.",
+    "expected_tools": [
+      "read_docx_blocks",
+      "edit_docx_template",
+      "calculate_issue_cost",
+      "trace_dependency_impact"
+    ],
+    "discovery_query": "engineer of record drawing markup review corrections comment disposition drawing revision sheet index DOCX Word blocks template edit dependency impact issue cost"
+  },
+  {
+    "task_id": "foundation-strategy",
+    "title": "Spread footings or aggregate piers for six data-campus building pads",
+    "summary": "Select spread footings or aggregate piers for six building pads from geotechnical records and deliver a design basis, schedule, and constraint register.",
+    "query": "Spread footings or aggregate piers for six data-campus building pads. Select spread footings or aggregate piers for six building pads from geotechnical records and deliver a design basis, schedule, and constraint register.",
+    "expected_tools": [
+      "calculate_footing_bearing",
+      "calculate_layered_footing_settlement",
+      "calculate_footing_quantities",
+      "optimize_foundation_program"
+    ],
+    "discovery_query": "spread footing bearing capacity aggregate piers settlement geotechnical foundation pad quantity concrete reinforcement cost optimization"
+  },
+  {
+    "task_id": "landscape-sheet-revision",
+    "title": "Street-tree revision worked into a landscape resubmittal",
+    "summary": "Incorporate a street-tree review comment into a landscape drawing set and check the package for agency resubmittal.",
+    "query": "Street-tree revision worked into a landscape resubmittal. Incorporate a street-tree review comment into a landscape drawing set and check the package for agency resubmittal.",
+    "expected_tools": [
+      "compare_landscape_water_demand"
+    ],
+    "discovery_query": "landscape street tree planting irrigation annual water demand landscape resubmittal agency review"
+  },
+  {
+    "task_id": "data-center-site-model",
+    "title": "Feasible data-center site design as an IFC model",
+    "summary": "Generate an IFC site model for a two-phase data-center campus that satisfies all requirements in its approval document.",
+    "query": "Feasible data-center site design as an IFC model. Generate an IFC site model for a two-phase data-center campus that satisfies all requirements in its approval document.",
+    "expected_tools": [
+      "check_site_layout",
+      "create_ifc_site_model",
+      "write_ifc_extrusion_script"
+    ],
+    "discovery_query": "data center campus site layout parcel setback building footprints IFC site massing model"
+  },
+  {
+    "task_id": "engineers-estimate-check",
+    "title": "Engineer's estimate checked before a bond conversation",
+    "summary": "Verify a project section of an engineer's estimate against the construction plans before sending it to the surety broker.",
+    "query": "Engineer's estimate checked before a bond conversation. Verify a project section of an engineer's estimate against the construction plans before sending it to the surety broker.",
+    "expected_tools": [
+      "reconcile_estimate_items",
+      "calculate_construction_rollup",
+      "summarize_reach_lengths",
+      "calculate_assembly_bom"
+    ],
+    "discovery_query": "engineer estimate cost item reconciliation quantity takeoff unit rates construction rollup surety bond measured reach length"
+  },
+  {
+    "task_id": "footing-settlement-verification",
+    "title": "Settlement verification of a building block's spread footings on clay",
+    "summary": "Verify the long-term settlement of a building block's spread footings on clay against the project record and issue the verification memo.",
+    "query": "Settlement verification of a building block's spread footings on clay. Verify the long-term settlement of a building block's spread footings on clay against the project record and issue the verification memo.",
+    "expected_tools": [
+      "calculate_layered_footing_settlement",
+      "calculate_primary_settlement",
+      "calculate_strain_settlement",
+      "summarize_settlement_monitoring"
+    ],
+    "discovery_query": "spread footing settlement layered soil consolidation compression modulus monitoring verification"
+  },
+  {
+    "task_id": "solar-supplemental-review",
+    "title": "Supplemental interconnection review memo for a solar project",
+    "summary": "Write the supplemental interconnection review memo for a solar application on a distribution feeder.",
+    "query": "Supplemental interconnection review memo for a solar project. Write the supplemental interconnection review memo for a solar application on a distribution feeder.",
+    "expected_tools": [
+      "reconcile_feeder_capacity",
+      "evaluate_feeder_options",
+      "audit_interval_load_window"
+    ],
+    "discovery_query": "solar distribution feeder interconnection capacity queue headroom interval load ampacity voltage drop"
+  },
+  {
+    "task_id": "solar-witness-test-package",
+    "title": "Witness-test scope and schedule for municipal solar arrays",
+    "summary": "Prepare the witness-test scope and schedule for municipal solar arrays that require testing, and identify those that do not.",
+    "query": "Witness-test scope and schedule for municipal solar arrays. Prepare the witness-test scope and schedule for municipal solar arrays that require testing, and identify those that do not.",
+    "expected_tools": [
+      "audit_test_matrix"
+    ],
+    "discovery_query": "solar PV witness testing required asset acceptance test matrix test records commissioning schedule"
+  },
+  {
+    "task_id": "frame-extension-method",
+    "title": "Method package for a frame extension over an occupied floor",
+    "summary": "Plan a steel frame extension over an occupied floor and check the construction method package against applicable safety regulations.",
+    "query": "Method package for a frame extension over an occupied floor. Plan a steel frame extension over an occupied floor and check the construction method package against applicable safety regulations.",
+    "expected_tools": [
+      "screen_crane_positions",
+      "screen_scaffold_options",
+      "screen_shoring_options"
+    ],
+    "discovery_query": "steel frame extension temporary works crane radius scaffold shoring construction method safety occupied floor"
+  },
+  {
+    "task_id": "fire-solve-convergence",
+    "title": "Disposition of a non-converging fire-simulation solve",
+    "summary": "Issue a signed disposition on a fire simulation's non-converging steady solve before a fourth run begins.",
+    "query": "Disposition of a non-converging fire-simulation solve. Issue a signed disposition on a fire simulation's non-converging steady solve before a fourth run begins.",
+    "expected_tools": [
+      "compare_foam_dictionaries",
+      "compare_les_ambient_basis",
+      "project_solver_wallclock"
+    ],
+    "discovery_query": "fire CFD OpenFOAM nonconverging solver residual convergence controlDict dictionary comparison ambient state wallclock runtime"
+  },
+  {
+    "task_id": "les-mesh-resolution",
+    "title": "Mesh-resolution basis for an LES fire case",
+    "summary": "Document the mesh-resolution basis of a large-eddy fire simulation to close out a peer-review comment.",
+    "query": "Mesh-resolution basis for an LES fire case. Document the mesh-resolution basis of a large-eddy fire simulation to close out a peer-review comment.",
+    "expected_tools": [
+      "assess_les_resolution",
+      "compare_les_ambient_basis"
+    ],
+    "discovery_query": "large eddy simulation LES fire plume diameter D-star grid cell size mesh resolution TKE averaging window"
+  },
+  {
+    "task_id": "mv-conveyance-study",
+    "title": "Conveyance study for a 13.8 kV site distribution",
+    "summary": "Complete the conveyance study and cost workbook for seven medium-voltage circuits in a 13.8 kV site distribution system.",
+    "query": "Conveyance study for a 13.8 kV site distribution. Complete the conveyance study and cost workbook for seven medium-voltage circuits in a 13.8 kV site distribution system.",
+    "expected_tools": [
+      "calculate_cable_pull",
+      "screen_cable_candidates",
+      "optimize_cable_program",
+      "calculate_cable_heat_balance"
+    ],
+    "discovery_query": "medium voltage 13.8kV cable conveyance circuit cable pull tension sidewall pressure ampacity conductor size candidate optimization"
+  },
+  {
+    "task_id": "data-hall-device-takeoff",
+    "title": "Device takeoff and priced bill of materials for a data hall",
+    "summary": "Complete an electrical device takeoff from a data hall's drawing set and price the bill of materials.",
+    "query": "Device takeoff and priced bill of materials for a data hall. Complete an electrical device takeoff from a data hall's drawing set and price the bill of materials.",
+    "expected_tools": [
+      "calculate_assembly_bom",
+      "match_image_symbols"
+    ],
+    "discovery_query": "data hall electrical device takeoff drawing symbols quantity bill of materials assemblies parts cost"
+  },
+  {
+    "task_id": "division-26-specifications",
+    "title": "Division 26 project specifications for an Army facility",
+    "summary": "Write the Division 26 electrical specifications for an Army facility from its coordinated design package.",
+    "query": "Division 26 project specifications for an Army facility. Write the Division 26 electrical specifications for an Army facility from its coordinated design package.",
+    "expected_tools": [
+      "read_spec_guide",
+      "write_spec_docx",
+      "search_pdf_text"
+    ],
+    "discovery_query": "Division 26 electrical specifications guide project specification document editing PDF text search"
+  },
+  {
+    "task_id": "heat-rejection-life-cycle-cost",
+    "title": "Life-cycle cost of a condenser-water heat rejection replacement",
+    "summary": "Design a condenser-water heat rejection replacement for a federal campus and justify the selection with a life-cycle cost analysis.",
+    "query": "Life-cycle cost of a condenser-water heat rejection replacement. Design a condenser-water heat rejection replacement for a federal campus and justify the selection with a life-cycle cost analysis.",
+    "expected_tools": [
+      "describe_heat_rejection_model",
+      "simulate_heat_rejection",
+      "calculate_life_cycle_cost",
+      "build_weather_scenarios"
+    ],
+    "discovery_query": "condenser water heat rejection cooling tower chiller pump annual weather bins life cycle cost"
+  },
+  {
+    "task_id": "cooling-water-flush-plan",
+    "title": "Flushing and passivation of a data hall's process cooling water",
+    "summary": "Develop the cleaning, flushing, and passivation procedure for a data hall's process cooling water loop.",
+    "query": "Flushing and passivation of a data hall's process cooling water. Develop the cleaning, flushing, and passivation procedure for a data hall's process cooling water loop.",
+    "expected_tools": [
+      "calculate_pipe_hydraulics",
+      "check_cooling_water_cycles"
+    ],
+    "discovery_query": "process cooling water flushing pipe flow velocity hydraulic pressure loss passivation cycles concentration chemistry"
+  },
+  {
+    "task_id": "wind-diaphragm-shear",
+    "title": "Roof diaphragm shears and shear-wall loads for wind",
+    "summary": "Compute the wind roof-diaphragm shears and shear-wall loads for a single-story data hall.",
+    "query": "Roof diaphragm shears and shear-wall loads for wind. Compute the wind roof-diaphragm shears and shear-wall loads for a single-story data hall.",
+    "expected_tools": [
+      "analyze_shear_diaphragm",
+      "calculate_flexible_diaphragm_beam",
+      "analyze_membrane_diaphragm"
+    ],
+    "discovery_query": "wind load roof diaphragm shear wall shear flow flexible diaphragm beam membrane in-plane stiffness"
+  },
+  {
+    "task_id": "seismic-diaphragm-shear",
+    "title": "Seismic diaphragm shears and shear-wall loads",
+    "summary": "Compute the seismic diaphragm shears and shear-wall loads for a data-center lateral force-resisting system.",
+    "query": "Seismic diaphragm shears and shear-wall loads. Compute the seismic diaphragm shears and shear-wall loads for a data-center lateral force-resisting system.",
+    "expected_tools": [
+      "analyze_shear_diaphragm",
+      "calculate_flexible_diaphragm_beam",
+      "analyze_membrane_diaphragm",
+      "solve_structured_diaphragm"
+    ],
+    "discovery_query": "seismic load diaphragm shear wall shear flow flexible diaphragm beam membrane finite element"
+  },
+  {
+    "task_id": "roof-deck-design",
+    "title": "Roof deck design for gravity and lateral loads",
+    "summary": "Design a data center's steel roof deck for gravity and lateral loads, specifying gauge, fastener pattern, and diaphragm capacity.",
+    "query": "Roof deck design for gravity and lateral loads. Design a data center's steel roof deck for gravity and lateral loads, specifying gauge, fastener pattern, and diaphragm capacity.",
+    "expected_tools": [
+      "map_roof_load_cells",
+      "screen_roof_deck_options",
+      "audit_roof_deck_zones"
+    ],
+    "discovery_query": "steel roof deck design load map snow drift uplift deck gauge fastener attachment diaphragm capacity zones"
+  },
+  {
+    "task_id": "fill-compaction-acceptance",
+    "title": "Acceptance of slab-on-grade fill compaction testing",
+    "summary": "Check slab-on-grade fill compaction test records against the earthwork specification and issue a materials acceptance record.",
+    "query": "Acceptance of slab-on-grade fill compaction testing. Check slab-on-grade fill compaction test records against the earthwork specification and issue a materials acceptance record.",
+    "expected_tools": [
+      "check_fill_compaction",
+      "check_fill_lift_coverage",
+      "audit_test_matrix"
+    ],
+    "discovery_query": "earthwork fill compaction field density moisture laboratory proctor lift thickness test frequency acceptance"
+  },
+  {
+    "task_id": "shoring-design-verification",
+    "title": "Verification of a revised shoring design ahead of an excavation",
+    "summary": "Verify a revised excavation shoring design against logged groundwater and subsurface conditions prior to excavation.",
+    "query": "Verification of a revised shoring design ahead of an excavation. Verify a revised excavation shoring design against logged groundwater and subsurface conditions prior to excavation.",
+    "expected_tools": [
+      "integrate_layered_wall_pressure",
+      "check_anchored_wall_toe",
+      "check_tieback_bond_geometry",
+      "check_confined_base_heave",
+      "screen_shoring_options"
+    ],
+    "discovery_query": "excavation shoring retaining wall lateral earth pressure anchor tieback bond zone base heave stability"
+  },
+  {
+    "task_id": "emergency-spillway-check",
+    "title": "Emergency spillway check behind a plan-check comment",
+    "summary": "Evaluate a stormwater basin's emergency spillway drawing against a plan-check comment and specify the required revisions in a memo.",
+    "query": "Emergency spillway check behind a plan-check comment. Evaluate a stormwater basin's emergency spillway drawing against a plan-check comment and specify the required revisions in a memo.",
+    "expected_tools": [
+      "check_weir_capacity",
+      "calculate_stage_storage",
+      "check_hydrograph_storage",
+      "calculate_open_channel"
+    ],
+    "discovery_query": "stormwater emergency spillway weir capacity stage storage hydrograph routing channel flow open channel"
+  },
+  {
+    "task_id": "pre-application-capacity-response",
+    "title": "Response to a pre-application request for feeder capacity",
+    "summary": "Draft a utility response to a developer's pre-application capacity request for a distribution feeder and close out the tracking record.",
+    "query": "Response to a pre-application request for feeder capacity. Draft a utility response to a developer's pre-application capacity request for a distribution feeder and close out the tracking record.",
+    "expected_tools": [
+      "reconcile_feeder_capacity",
+      "audit_interval_load_window"
+    ],
+    "discovery_query": "distribution feeder preapplication capacity headroom queue additions minimum interval load utility response"
+  },
+  {
+    "task_id": "permission-to-operate-memo",
+    "title": "Permission-to-operate memo for an office complex's PV system",
+    "summary": "Determine whether a utility operations center can grant permission to operate for a PV site on the requested date and initiate the work package.",
+    "query": "Permission-to-operate memo for an office complex's PV system. Determine whether a utility operations center can grant permission to operate for a PV site on the requested date and initiate the work package.",
+    "expected_tools": [
+      "check_pv_string_design",
+      "audit_test_matrix",
+      "audit_catalog_membership"
+    ],
+    "discovery_query": "PV solar permission to operate inverter string design commissioning test matrix equipment catalog"
+  },
+  {
+    "task_id": "backfeed-energization-reply",
+    "title": "Reply on a community solar site's backfeed energization date",
+    "summary": "Assess whether a community solar site can be energized for backfeed on the requested date, draft the developer response, and initiate the work package.",
+    "query": "Reply on a community solar site's backfeed energization date. Assess whether a community solar site can be energized for backfeed on the requested date, draft the developer response, and initiate the work package.",
+    "expected_tools": [
+      "reconcile_feeder_capacity",
+      "audit_interval_load_window"
+    ],
+    "discovery_query": "community solar backfeed energization date feeder headroom queue additions interval load capacity"
+  },
+  {
+    "task_id": "lv-cable-sizing",
+    "title": "Low-voltage wire schedule with voltage drop and duct-bank ampacity",
+    "summary": "Size a building's low-voltage wire schedule for voltage drop, duct-bank ampacity, and cost, complete with a constraint register and design basis.",
+    "query": "Low-voltage wire schedule with voltage drop and duct-bank ampacity. Size a building's low-voltage wire schedule for voltage drop, duct-bank ampacity, and cost, complete with a constraint register and design basis.",
+    "expected_tools": [
+      "screen_cable_candidates",
+      "calculate_cable_heat_balance",
+      "calculate_duct_mutual_heating",
+      "evaluate_feeder_options"
+    ],
+    "discovery_query": "low voltage cable sizing conductor ampacity voltage drop duct bank thermal mutual heating raceway fill"
+  }
+]

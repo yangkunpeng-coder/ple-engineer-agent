@@ -2,12 +2,14 @@
 import asyncio
 import hashlib
 import re
-from typing import Any, Protocol
+from dataclasses import dataclass
+from typing import Any, Literal, Protocol
 
 from jsonschema.validators import validator_for
 from referencing import Registry
 
 import taskbridge
+from runtime_deadline import Deadline, DeadlineExceeded
 from tool_system.errors import ToolDefinitionError
 from tool_system.registry import ToolRegistry
 from tool_system.types import ToolSpec
@@ -33,7 +35,7 @@ def mcp_spec(server: str, client: taskbridge.MCPClient, definition: dict[str, An
     original = definition.get("name")
     if not isinstance(original, str) or not original:
         raise ToolDefinitionError("MCP tool requires a nonempty name")
-    schema = definition.get("inputSchema") or {"type": "object"}
+    schema = definition.get("inputSchema")
     if not isinstance(schema, dict) or schema.get("type") != "object":
         raise ToolDefinitionError(f"MCP tool {original}: expected object input schema")
     validator_class = validator_for(schema)
@@ -45,33 +47,61 @@ def mcp_spec(server: str, client: taskbridge.MCPClient, definition: dict[str, An
     )
 
 
-async def _fetch(client: taskbridge.MCPClient) -> list[dict[str, Any]]:
-    await client.initialize()
-    return await client.list_tools()
+@dataclass(frozen=True)
+class MCPRegistration:
+    service: str
+    status: Literal["ready", "partial", "unavailable", "incomplete"]
+    stage: str
+    registered: int = 0
+    skipped: int = 0
 
 
-async def register_mcp_tools(registry: ToolRegistry, session: MCPSession) -> None:
+async def register_mcp_tools(registry: ToolRegistry, session: MCPSession, *,
+                             deadline: Deadline | None = None) -> tuple[MCPRegistration, ...]:
+    startup = deadline or Deadline.after(session.time_left()).limit(reserve=240)
+    reports: list[MCPRegistration] = []
     for server in session.mcp_servers:
-        name = server.get("name") or "server"
+        raw_name = server.get("name")
+        name = raw_name if isinstance(raw_name, str) and raw_name.strip() else "server"
+        label = re.sub(r"[^A-Za-z0-9_-]", "_", name)[:64]
+        stage = "initialize"
+        service_deadline = startup.limit(cap=60)
+        diagnostics = taskbridge.MCPListDiagnostics()
         try:
-            if server.get("transport", "streamable-http") != "streamable-http" or not server.get("url"):
+            url = server.get("url")
+            if server.get("transport", "streamable-http") != "streamable-http" or not isinstance(url, str) or not url:
                 raise ValueError("unsupported MCP server descriptor")
-            client = taskbridge.MCPClient(session, server["url"], timeout_sec=60)
-            left = session.time_left()
-            timeout = 60 if left is None else max(0.1, min(60, left - 240))
-            definitions = await asyncio.wait_for(_fetch(client), timeout=timeout)
+            client = taskbridge.MCPClient(session, url, timeout_sec=60)
+            await client.initialize(deadline=service_deadline)
+            stage = "list"
+            definitions = await client.list_tools(deadline=service_deadline, diagnostics=diagnostics)
         except (taskbridge.Cancelled, asyncio.CancelledError):
             raise
-        except Exception as exc:
-            await session.log(f"MCP {name} unavailable: {type(exc).__name__}")
+        except taskbridge.MCPPaginationError:
+            reports.append(MCPRegistration(label, "incomplete", "pagination"))
+            await session.log(f"MCP {label} incomplete: pagination")
             continue
-        for definition in definitions:
+        except Exception as exc:
+            reports.append(MCPRegistration(label, "unavailable", stage))
+            await session.log(f"MCP {label} unavailable during {stage}: {type(exc).__name__}")
+            continue
+        registered, skipped = 0, diagnostics.invalid_definitions
+        for index, definition in enumerate(definitions):
             try:
+                service_deadline.require()
                 spec = mcp_spec(name, client, definition)
                 registry.register(spec)
+                registered += 1
+            except DeadlineExceeded:
+                skipped += len(definitions) - index
+                break
             except Exception as exc:
-                # Do not overwrite tools or silently hide a failed definition.
-                await session.log(f"MCP {name}/{definition.get('name')} skipped: {type(exc).__name__}: {str(exc)[:180]}")
+                skipped += 1
+                await session.log(f"MCP {label} definition {index + 1} rejected: {type(exc).__name__}")
+        status = ("partial" if registered else "unavailable") if skipped else "ready"
+        reports.append(MCPRegistration(label, status, "register" if skipped else "complete", registered, skipped))
+        await session.log(f"MCP {label} {status}: {registered} registered, {skipped} skipped")
+    return tuple(reports)
 
 
 def format_mcp_result(result: object) -> str:

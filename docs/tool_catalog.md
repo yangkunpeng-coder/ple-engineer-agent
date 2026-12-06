@@ -9,7 +9,7 @@
 
 - 模块：`tools.builtin`
 - 描述：Run a bash command inside the task container (120 s limit).
-- 返回：Exit code and command output.
+- 返回：Exit code and command output, including reported timeout or truncation.
 - 执行上下文：TaskBridge 会话注入
 
 ```json

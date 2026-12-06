@@ -1,10 +1,10 @@
 """Original Minimal Agent tools, executing in the task container."""
 from tool_system.decorator import tool
-from tool_system.types import ToolContext
+from tool_system.types import ToolContext, ToolResult
 
 
 @tool
-async def bash(command: str, context: ToolContext) -> str:
+async def bash(command: str, context: ToolContext) -> ToolResult:
     """Run a bash command inside the task container (120 s limit).
 
     Args:
@@ -13,10 +13,24 @@ async def bash(command: str, context: ToolContext) -> str:
             not supplied in LLM tool arguments.
 
     Returns:
-        Exit code and command output.
+        Exit code and command output, including reported timeout or truncation.
     """
     result = await context.session.exec(command)
-    return f"exit code {result['exit_code']}\n{result['output']}"
+    code, output = result.get("exit_code"), result.get("output")
+    if type(code) is not int or not isinstance(output, str):
+        return ToolResult(False, "invalid task command response")
+    truncated = result.get("truncated") is True
+    status = None
+    if result.get("timed_out") is True:
+        status = "timeout" if context.read_only else "outcome_unknown"
+    content = f"exit code {code}\n{output}"
+    if status is not None:
+        content += "\n[task command timed out]"
+    if status == "outcome_unknown":
+        content += "\n[task command effects may have been applied]"
+    if truncated:
+        content += "\n[task command output was truncated]"
+    return ToolResult(code == 0 and status is None, content, truncated=truncated, status=status)
 
 
 @tool

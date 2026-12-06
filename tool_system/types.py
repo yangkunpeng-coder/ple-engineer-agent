@@ -6,6 +6,7 @@ from collections.abc import Callable
 from pydantic import BaseModel
 
 from memory_system.store import MemoryStore
+from runtime_deadline import Deadline
 
 
 class ToolSession(Protocol):
@@ -26,6 +27,8 @@ class ToolContext:
     """Task dependencies supplied by the harness, never model arguments."""
     session: ToolSession
     memory: MemoryStore | None = None
+    deadline: Deadline | None = None
+    read_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -44,6 +47,8 @@ class ToolSpec:
 class ToolResult:
     ok: bool
     content: str
+    truncated: bool = False
+    status: Literal["timeout", "outcome_unknown", "budget_exhausted"] | None = None
 
     def to_text(self) -> str:
         return self.content if self.ok else f"error: {self.content}"

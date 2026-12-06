@@ -2,7 +2,7 @@
 
 **定位：** PLE 单智能体长程任务的上下文管理基础模块。
 
-**状态：** V1.0 基础能力实现；摘要模型调用、Memory 注入时机及正式 Agent Loop 尚未实现。参数和竞赛收益尚未经过真实任务验证。
+**状态**　Runtime Reliability V1.1 已接入 L1/L2/L3 调度、供应商上下文溢出恢复与动态 Schema 预算准入。强制 Checkpoint 和自动 Memory 注入保留为后续功能。参数和竞赛收益需要真实任务验证。
 
 ## 1. 第一性原理与目标
 
@@ -12,7 +12,7 @@ LLM 的每次 API 推理依赖当前可见信息，而上下文容量、注意�
 
 ## 2. 系统边界
 
-Tool System 提供工具能力；Memory System 提供主智能体自主维护的 Markdown 工作记忆；Context System 管理当前模型输入；未来 Agent Loop 负责统一调度。三个系统通过明确接口装配，不形成循环依赖。
+Tool System 提供工具能力；Memory System 提供主智能体自主维护的 Markdown 工作记忆；Context System 管理当前模型输入；Agent Loop 负责统一调度。三个系统通过明确接口装配，不形成循环依赖。
 
 ```text
 Raw History (JSONL)     Memory System (Markdown, caller supplies snapshot)
@@ -26,7 +26,7 @@ Raw History (JSONL)     Memory System (Markdown, caller supplies snapshot)
                  Active Context
                        |
                        v
-            Agent Loop / Model Adapter (future)
+ Agent Loop / Model Adapter
 ```
 
 本模块不调用模型 API，不执行工程工具，不自行决定 Memory Checkpoint，不自动写 MEMORY.md，不新增 LLM 工具，不实现主动历史检索、动态保护标记、复杂评分、Embedding 或向量数据库。沿用现有 Tool System 和 Memory V1.0，工具数保持 126。
@@ -40,29 +40,32 @@ context_system/
 ├── budget.py          # 配置、Token 估算和预算状态
 ├── compression.py     # 截断、交互组协议、摘要规则
 └── manager.py         # 信息保护、压缩状态、摘要提交、上下文组装
-runtime/
-├── memory/MEMORY.md   # 已有，Memory System 管理
-└── context/history.jsonl
+runtime/tasks/<run>/
+├── memory/MEMORY.md
+└── context/
+    ├── history.jsonl
+    ├── verification_history.jsonl
+    └── final_verification_history.jsonl
 ```
 
 Raw History 保存 Harness 实际收到的原始消息和 ToolResult.to_text() 输出（在 Context System 截断前）。供应商 SDK 或工具上游已丢弃的数据无法恢复。初始化时重置，按接收顺序追加 JSONL，每行包含内部递增 `id` 和原始 `message`；归档保留模型扩展字段、未规范化的工具参数和最终回复。API 参数规范化、时间提示和缓存标记只影响输入视图。API 请求失败、usage、工具 Schema 和实际发送的完整请求不是归档事件的一部分。归档不意味着保存模型未返回的内部推理。
 
 Active Context 和滚动 History Summary 存于 Python 内存；压缩只修改该视图。归档不作为 LLM 的常规输入，不提供历史检索工具。内部按 ID 读取仅用于摘要构造、调试和测试，不构建主动检索策略。截断/屏蔽标记中的 ID 是调试引用，不表示模型拥有按 ID 恢复工具。
 
-路径在 Agent Container 项目 `runtime/` 内，已由 `.gitignore` 排除；不可进入比赛提交或跨任务复用。历史文件权限 0600，默认容量 256 MiB（初始资源保护参数，非实测最佳值）；写入失败或超限显式报错，不静默删除或无归档压缩。文件由调用方在每次任务开始时初始化；仅支持单任务顺序写入，不承诺进程崩溃恢复、同路径并发或容器销毁后持久化。归档可能包含敏感工程数据，禁止输出完整记录到普通日志或主动记录凭据。
+路径属于 Agent Container 中本次运行的私有目录，已被 `.gitignore` 排除。每个历史文件权限为 0600，默认容量 256 MiB，写入失败或超限会显式报错。执行与两次复核各使用独立文件。正常结束、异常或取消时清理本次运行目录。归档可能包含敏感工程数据，普通日志只记录有界状态。
 
 ## 4. 信息保护与组装
 
 | 优先级 | 信息 | 策略 |
 |---|---|---|
 | P0 | System Prompt、原始 Task Instruction | 固定保留，不裁剪 |
-| P1 | 调用方显式提供的最新 Memory Snapshot | 完整保留，不被压缩修改 |
+| P1 | 最新 Execution Plan 与调用方显式提供的 Memory Snapshot | 各自完整保留，参与预算 |
 | P2 | 近期交互 | 优先完整保留；单次超长输出仍受 L1 限制 |
 | P3 | 较早交互、History Summary | 主要压缩对象 |
 
 以上是按信息来源执行的固定保留策略，不建立动态标记或语义重要性分类器。首次进入上下文时 `memory_read` 的返回值完整保留（Memory V1.0 的 16 KiB 上限仍适用）；较早的 memory_read 工具结果属于普通历史，可被屏蔽。独立 Memory Snapshot 则不参与压缩。Context System 不自动判断某个工程事实的重要性，不保证尚未写入 Memory 的事实一定进入后续摘要。
 
-`build(memory=...)` 构造系统指令、原始任务指令、摘要及最新记忆数据、剩余交互，返回独立副本；摘要及记忆作为明确标注的任务数据（不是系统指令）注入。原始任务指令始终完整且优先。工具定义由调用方通过 API 的 `tools` 参数传入，不写成普通消息，但纳入 Token 预算。当前接口兼容 OpenAI chat messages；保留所有未移除的 assistant 消息和供应商扩展字段。已完成的 assistant tool_calls 及其全部 tool results 为一个不可拆分的交互组；拒绝孤立结果、重复/不匹配 ID 或未完成组进入模型请求。`marked()` 缓存标记仍由原入口处理。
+`build(memory=..., execution_plan=...)` 返回独立输入视图。连续性数据使用 `execution_plan`、`working_memory` 和 `history_summary` 字段，原始任务与系统规则仍具权威性。实际工具定义进入 Token 预算。保留未压缩的 assistant 消息、供应商扩展字段、`tool_call_id` 配对和 `marked()` 缓存标记。收尾阶段收到的所有原始助手字段都会写入归档，发送视图去除未执行的工具调用。
 
 ## 5. 预算管理
 
@@ -94,11 +97,11 @@ Active Context 和滚动 History Summary 存于 Python 内存；压缩只修改�
 
 ### L3 — History Summarization
 
-L2 不足以满足目标时，由未来 Agent Loop 调用 `prepare_summary()`，获取一次有界摘要请求（无工程工具）。待摘要历史为近期保护范围之前的完整交互组前缀，从原始归档获取而不是只总结屏蔽占位符；摘要输入自身也受预算限制。可分批处理；若首组超限，尝试有明确标记的工具结果首尾裁剪，仍不能容纳则返回 None，不静默删除。
+L2 无法满足目标时，Loop 调用 `prepare_summary()` 生成有界请求。待摘要历史为近期保护范围之前的完整交互组前缀，取自原始归档。摘要模型复用当前任务模型并禁用工具。请求和输出受摘要预算及当前阶段 Deadline 约束。
 
 摘要是滚动更新：上一份摘要 + 新选取的旧历史 -> 新摘要。固定提示包含 Progress、Constraints、Key Findings、Decisions、Artifacts、Open Issues、Next Steps；保留精确工程数值、单位、来源、假设、时间有效性、当前结论及验证范围。模型输出仍可能遗漏或出错，不能宣称语义无损。
 
-`apply_summary(plan, summary)` 验证计划版本、覆盖前缀、完整交互组、近期保护、摘要非空、输出预算及实际输入视图缩减后，才提交新摘要并移除对应有效历史。无效、过期、超预算、未减少上下文或失败的摘要不得覆盖旧状态；归档始终不变。覆盖校验保证结构完整性，不证明摘要的工程正确性。摘要模型调用由未来 Loop 调度，本阶段不额外发起请求；当前 `serve.py` 仅报告需要摘要的状态。
+`apply_summary(plan, summary)` 核对 revision、覆盖前缀、完整交互组、近期保护和摘要输出预算，并用当轮工具和连续性快照检查输入是否缩小。通过后才提交摘要。失败时旧摘要、输入历史和原始归档保持可用。Loop 对同一历史 revision 限制摘要尝试次数，记录耗时及实际模型 usage。
 
 ## 7. 模块接口
 
@@ -113,15 +116,15 @@ L2 不足以满足目标时，由未来 Agent Loop 调用 `prepare_summary()`，
 | `mask(tools, memory=None, force=False)` | 屏蔽旧工具观察并返回修改数量 |
 | `observe_usage(raw_estimate, prompt_tokens)` | 校准实际请求的预算估算 |
 | `prepare_summary(input_budget=None)` | 构建有界摘要请求与覆盖计划 |
-| `apply_summary(plan, summary)` | 原子式提交有效历史压缩（先验证后替换内存状态） |
-| `build(memory=None)` | 组装有效上下文、协议检查、返回独立消息副本 |
+| `apply_summary(plan, summary, tools=..., execution_plan=...)` | 按当前请求验证实际缩减并提交压缩 |
+| `build(memory=None, execution_plan=None)` | 组装有效上下文、协议检查、返回独立消息副本 |
 | `read_history(record_id)` | 内部读原始历史，不注册 LLM 工具 |
 
-## 8. 现有 serve.py 的最小接入
+## 8. serve.py 的 Context 调度与失败恢复
 
-使用现有 `solve()`、模型客户端、ToolExecutor、MCP 和任务收尾流程。不创建正式 Loop package，不改变工具执行顺序、模型输出预算、API 重试/退避和模型兼容逻辑。初始化 Context Manager，替换旧 `clip()` / `shorten()`，记录原始助手消息及工具结果；参数 JSON 规范化仍用于发送视图。每次请求前执行确定性 Masking、预算评估、协议组装和缓存标记；记录实际 usage。400 上下文溢出仅尝试安全屏蔽可用旧结果。
+正常路径先截断单次观察，再屏蔽旧观察，必要时启动摘要并重新评估。工具加载前估算拟加载 Schema 和连续性数据构成的完整下一轮请求。若估算仍超过已知硬上限，结束恢复并报告失败。达不到软目标但仍能构造可接受请求时，允许保留现有交互继续。
 
-当前临时入口不自动加载 MEMORY.md、不调度强制 Checkpoint、不发起摘要模型调用。`build(memory=latest_snapshot)` 与摘要计划/提交接口供未来 Loop 使用。因而本版本的在线行为只有 L1/L2，L3 和独立 Memory Snapshot 保护可独立测试但尚未在真实任务执行链自动启用。软预算达不到而仍在硬限制内时，现有入口可继续执行并报告状态；硬限制估算超限或供应商拒绝且无可屏蔽信息时显式失败。正式 Loop 阶段应结合任务剩余时间、模型配置和交付优先级处理这些状态，不在 Context System 中设计调度策略。
+明确的供应商 Overflow 先强制 L2，有可用缩减时重试一次，再尝试一次 L3 恢复。普通 400 使用已有错误分类，过期或失败的摘要不提交。恢复只重试模型请求，工程工具调用的原始结果继续使用。工作记忆仍由现有记忆工具自主维护。
 
 ## 9. 测试与验收
 

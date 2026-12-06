@@ -6,14 +6,14 @@
 
 - Context System 管理当前模型可见信息；任务正确性优先于 Token 节省。独立提供归档、预算、固定保护、三级压缩及上下文组装能力。
 - Memory System 管理 Markdown 工作记忆，Tool System 管理工具。Context 不改写 MEMORY.md、不执行工具、不引入新 LLM 工具或隐式依赖。
-- 正式 Agent Loop 尚未设计；摘要调用、强制 Memory Checkpoint、Memory 加载时机、模型重试和任务结束策略归未来 Loop。禁止在本模块直接调用 LLM 或引入额外模型/智能体、数据库及检索服务。
+- Agent Loop 已接入执行、验证、动态 Tool Discovery 及 L3 摘要。摘要和 Overflow 恢复调度归 Loop。强制 Memory Checkpoint 与自动加载 Memory 保留为后续功能。
 - `serve.py` 仅接入现有必要接口；不得提前重构 Loop、TaskBridge、工具注册或模型适配策略。
 
 ## 2. 原始历史与信息保护
 
-- `runtime/context/history.jsonl` 每次任务初始化重置，只追加收到的原始消息；先归档再截断，禁止压缩覆盖原始记录。Active Context 和摘要在内存中。`runtime/` 不进入 Git 或比赛构建环境，不跨任务共享。
+- 原始历史在 `runtime/tasks/<run>/context/` 中按执行、首次复核和最终复核分别归档。先归档再生成裁剪视图。Active Context 和摘要在内存中，任务结束后清理本次运行目录。
 - 原始记录范围以 SDK/工具实际返回为准；不得宣称可恢复未返回的数据。容量默认 256 MiB，权限 0600，归档失败/超限显式报错。不得在日志中打印完整记录或主动采集凭据。
-- 固定完整保留 System Prompt、Task Instruction；完整保留调用方提供的最新 Memory Snapshot。近期完整交互优先保留，单次超长结果仍可截断；首次 memory_read 结果不得被 L1 截断。历史 memory_read 结果可按普通旧观察处理。
+- 固定完整保留 System Prompt、Task Instruction、当前 Execution Plan 和调用方显式提供的 Memory Snapshot。近期完整交互优先保留，单次超长结果仍可截断。首次 memory_read 结果完整进入历史输入视图，旧结果可按普通旧观察处理。
 - 不做动态保护标记、复杂重要性算法、主动检索工具或引用索引。内部按 ID 读取仅供摘要、调试和测试。
 - 摘要与 Memory 数据不得覆盖原始任务指令。重要工程事实保留数值、单位、来源、适用条件、未知信息和验证范围；摘要不能保证语义无损。
 
@@ -30,4 +30,4 @@
 - 新增/修改行为必须有预算边界、归档、保护、压缩、协议、摘要失败及任务隔离测试；模型 API 使用 mock/fake。不得消耗实际 API Token 进行普通回归测试。
 - 更新 `docs/context_system_design.md` 和 `AGENTS.md`。不手工修改生成的工具 Catalog；本阶段工具数量保持 126。
 - 运行专项/全量回归、编译检查、Catalog 检查和 `git diff --check`。报告实际通过、跳过、未验证项，禁止宣称真实 PLE 得分已提高。
-- 当前只接通 L1/L2；L3 摘要接口及 Memory Snapshot 组装可测试，正式 Loop 尚未调度。不得把未来能力写成已自动运行的实现。
+- 回归覆盖真实 Loop 的有界摘要和明确 Overflow 恢复路径。Memory Snapshot 由调用方显式传入，预算验收分别核对计划和任务记忆。

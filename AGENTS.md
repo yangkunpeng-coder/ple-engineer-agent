@@ -47,21 +47,24 @@ PLE-EngineerAgent 是面向 Physical-Engineering's Last Exam（PLE）工程任�
 | 路径 | 当前职责 |
 |---|---|
 | `serve.py` | 当前 Agent 入口及主要模型/工具调用循环 |
+| `agent_control.py` | 计划、交付物清单和角色控制契约 |
+| `verification.py` | TaskBridge 只读检查和逐文件证据 |
+| `runtime_deadline.py` | 任务、阶段和调用共享的单调时钟预算 |
 | `taskbridge.py` | PLE 协议、任务 Session、Relay、任务侧访问和 MCP Client |
-| `tool_system/` | Python 工具注册、Schema、加载、执行及相关适配 |
+| `tool_system/` | Python 工具注册、Schema、加载、执行、BM25 检索及按需发现接口 |
 | `tools/` | 按专业领域组织的 Python 工具实现，含 `tools/memory.py` |
 | `memory_system/` | 当前任务 Markdown 工作记忆的存储与使用规范 |
-| `runtime/memory/MEMORY.md` | 运行时生成的任务记忆，不进入 Git |
+| `runtime/tasks/<run>/memory/MEMORY.md` | 每次运行的任务记忆，随任务目录清理 |
 | `context_system/` | Context V1.0：历史归档、预算、保护、三级压缩能力及输入组装 |
-| `runtime/context/history.jsonl` | 当前任务原始历史归档，不进入 Git |
+| `runtime/tasks/<run>/context/` | 执行、首次验证和最终验证各自的原始归档 |
 | `tests/` | 工具系统及其他模块的测试 |
 | `docs/` | 架构设计、工具 Catalog、研发总结及协议文档 |
 | `requirements.txt` | Python 运行依赖入口 |
 | `submission.yaml` | PLE 提交运行配置（以仓库实际文件为准） |
 
-当前 `serve.py` 在原有模型调用、重试、工具调度和 Context 接入基础上，实现了 Agent Loop V1：Execution Agent 通过内部 `update_plan` 控制工具登记初始计划并按需重规划；任务执行结束后，Verification Agent 在独立上下文中使用只读工具检查交付物；验证失败时最多反馈执行层修复一轮。两个角色复用同一个任务模型和现有 ToolExecutor，不增加模型或工具注册项。具体接口、只读工具范围、时间预算和限制见 `docs/agent_loop_design.md`。
+当前 `serve.py` 集成 Runtime Reliability V1.1。Execution Agent 通过内部 `update_plan` 登记或更新计划与完整交付物清单。Verification Agent 使用独立上下文、只读工具和结构化证据校验必需交付物。验证失败可反馈给执行层修复一轮。两个角色共用任务模型和 ToolExecutor。接口、只读范围和时间预算见 `docs/agent_loop_design.md`。
 
-Context V1.0 仍负责原始历史归档、Token 估算、截断和观察屏蔽，并保留模型缓存标记逻辑；执行历史与验证历史分开归档。Memory System V1.0 提供任务内 Markdown 工作记忆和三个工具。Context System 已实现摘要准备/提交及显式 Memory Snapshot 组装接口，但当前入口尚未调度 L3 摘要或自动加载记忆。**Agent Loop V1 尚未实现强制 Memory Checkpoint、自动摘要调度或进程重启恢复；不得把这些规划写成已实现能力。**
+Context 负责原始归档、Token 估算和 L1/L2/L3 压缩能力。Loop 调度有界摘要与供应商 Overflow 恢复。每次 `solve()` 使用独立运行目录，原始历史和工作记忆仅供当前任务使用。Memory System 继续提供任务内 Markdown 和三个工具。Tool Discovery 初始暴露 6 个 always-on 工具、2 个 Discovery 控制工具和 `update_plan`。按需加载前使用实际动态 Schema 做 Context 预算准入，执行时经过阶段权限与 Cumulative Active Tool Set 门禁。真实主 LLM 的 29 题端到端选择准确率和 Token 成本仍待验证。
 
 ### 3.2 目标模块边界（后续演进方向）
 
@@ -74,7 +77,7 @@ Context V1.0 仍负责原始历史归档、Token 估算、截断和观察屏蔽�
 | Model Adapter | 统一模型请求/响应、端点差异、重试错误分类所需的适配 | 任务规划、工具业务逻辑 |
 | Context Management | 估算和管理上下文预算、消息保留/裁剪/压缩、协议完整性 | 跨任务长期记忆、替代 Agent 决策 |
 | Memory | 管理任务运行中可复用的信息、摘要、事实和来源 | 无来源地编造事实、默认跨任务共享数据 |
-| Tool System | 注册、描述、校验、执行 Python 工具并接入 MCP | 自行决定整个 Agent 的工作计划 |
+| Tool System | 注册、描述、校验、执行 Python 工具并接入 MCP；Discovery 子模块负责候选检索和 Schema 按需披露 | 自行决定整个 Agent 的工作计划或替代 Loop 调度 |
 | TaskBridge Adapter | 封装任务 Session、文件/命令/HTTP/MCP 访问 | 绕过任务协议直接访问容器内部 |
 | Observability | 结构化日志、耗时、调用统计、Token 和错误记录 | 记录密钥或完整敏感文件内容 |
 | Output / Validation | 交付物检查、路径核对、格式验证和结果摘要 | 宣称本地验证等同于官方评分 |
@@ -117,14 +120,14 @@ Agent Loop 是任务执行的控制层。后续拆分或重构时，应把“模
 - 组装模型请求所需的系统指令、任务消息、历史消息及工具定义。
 - 调用 Model Adapter，处理模型返回。
 - 区分普通文本、工具调用、拒绝、异常和输出截断等响应状态。
-- 校验工具调用格式，并将调用委托给 Tool System 或 MCP Adapter。
+- 校验工具调用格式；Execution Agent 负责 Discovery 控制调用、动态工具列表和 Active Tool Set 门禁，再将普通调用委托给 Tool System 或 MCP Adapter。
 - 将工具结果按协议写回消息历史。
 - 根据任务剩余时间、调用预算和完成条件决定继续、重试或收尾。
 - 保存最终答复，并确保任务要求的交付物路径和状态得到清楚报告。
 
 ### 4.2 控制流要求
 
-- 每次模型请求、工具执行、重试和循环迭代都应有明确的预算或终止条件。
+- 每次模型请求、工具执行、重试和循环迭代都应有明确的预算或终止条件。动态工具列表必须同时用于 Context 估算和实际 API 请求；工具加载前必须对完整下一轮请求执行预算准入。
 - 保留任务时间限制；不得因重试或长时间工具执行忽略截止时间。
 - 超时、取消和任务结束应有明确语义；不得吞掉取消信号。
 - 对模型 API 错误按状态和错误类型区分可重试与不可重试情况。
@@ -146,7 +149,7 @@ Agent Loop 是任务执行的控制层。后续拆分或重构时，应把“模
 
 Context Management 负责当前模型请求可见上下文的预算和组织。它与 Memory 有关，但两者不能混为一谈。专项开发规范见 `.agent/CONTEXT_AGENTS.md`，完整技术设计见 `docs/context_system_design.md`。
 
-V1.0 将 Raw History 与 Active Context 分离，原始历史先归档再压缩；采用固定信息保护、预算控制和 Truncation → Masking → Summarization。实际摘要调用、Memory 加载和 Checkpoint 调度留给未来 Agent Loop，不新增历史检索工具或复杂重要性算法。
+Raw History 先归档，再按 Truncation → Masking → Summarization 组装 Active Context。Loop 已调度正常摘要和明确的供应商 Overflow 恢复。自动 Memory 加载和强制 Checkpoint 保留为后续功能。
 
 ### 5.1 管理目标
 
@@ -179,14 +182,14 @@ Memory System V1.0 是单智能体、单任务内的持久化工作记忆。专�
 
 ### 6.1 当前实现与职责边界
 
-- 使用 UTF-8 Markdown `runtime/memory/MEMORY.md`，固定 TASK、KNOWLEDGE、STATE 三个主章节；文件由 `solve()` 初始化并重置。
+- 使用 UTF-8 Markdown `runtime/tasks/<run>/memory/MEMORY.md`，固定 TASK、KNOWLEDGE、STATE 三个主章节。每次 `solve()` 初始化独立文件。
 - `memory_system/` 提供存储、精确更新、容量控制和使用规范；`tools/memory.py` 提供 `memory_read`、`memory_write`、`memory_update` 三个工具。
 - 主 LLM 自主提取、整理和读取记忆；不引入额外模型、数据库、Embedding 或跨任务学习。
 - Memory 提供能力，不控制行为。强制 Checkpoint 和调度归 Agent Loop，上下文压缩和自动记忆注入归 Context Management；当前版本不实现这些策略。
 
 ### 6.2 隔离和可信度
 
-- 比赛独立 Agent Container 和每次 `solve()` 重置保证任务内作用域；本地同一路径的并发任务不受 V1.0 支持。
+- 容器隔离以评测环境为边界。每次 `solve()` 使用独立 Agent 运行目录，本地并发任务各自持有 Memory 与 Context。任务退出后清理本次目录，在途同步工具结束后再释放其文件。
 - 禁止将任务专属信息、运行时记忆或凭据提交到 Git、构建环境或其他评测任务。
 - 保留重要事实的来源、证据位置、单位、时间和有效范围；区分事实、推断、未知和被取代的结论。
 - 原始工程资料、详细计算过程和工作产物保留在原文件中，记忆只保存必要摘要和引用。原始任务指令优先于记忆。
@@ -355,5 +358,5 @@ Memory System V1.0 是单智能体、单任务内的持久化工作记忆。专�
 - 所有调用、重试、输出和算法搜索都必须有资源上限。
 - 工程事实必须有来源；候选、推断和已验证结果必须区分。
 - 修改前检查 Git 状态，保护用户已有工作。
-- 工具开发另行遵守 `.agent/TOOL_AGENTS.md`；记忆开发另行遵守 `.agent/MEMORY_AGENTS.md`。
+- 工具开发另行遵守 `.agent/TOOL_AGENTS.md`；工具发现开发另行遵守 `.agent/TOOL_DISCOVERY_AGENTS.md`；记忆开发另行遵守 `.agent/MEMORY_AGENTS.md`。
 - 用户已决定不再主动开展全量静态审计，除非用户重新要求。

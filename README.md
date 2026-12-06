@@ -6,18 +6,21 @@
 
 `serve.py` 使用两个逻辑角色，复用同一个任务模型：
 
-1. **Execution Agent**：以原始任务指令为固定目标，先检查输入，通过内部 `update_plan` 登记有序计划，再调用现有 Python/MCP 工具执行。只有新证据实质改变剩余方案时才更新计划。
-2. **Verification Agent**：在独立上下文中检查实际交付物，只使用只读检查工具，输出 `PASS` 或具体 `FAIL` 问题。
-3. 验证失败时，将问题反馈给 Execution Agent，进行最多一轮修复，再次验证。验证结果是 Agent 侧复核，不等同于官方 Evaluator。
+1. **Execution Agent** 以原始任务指令为目标，先检查输入，通过内部 `update_plan` 登记有序计划和完整交付物清单，再执行 Python 或 MCP 工具。
+2. **Verification Agent** 在独立上下文使用只读工具检查交付物。Harness 核对必需文件和对应证据后才接受 `PASS`。
+3. Execution Agent 已接入 Tool Discovery：初始只暴露 6 个 always-on、2 个 Discovery 控制工具和 `update_plan`，按需通过 BM25L 检索并加载完整 Schema；普通工具调用经过 Active Tool Set 门禁。Verifier 不使用 Discovery，继续独立只读。
+4. 验证失败时，将问题反馈给 Execution Agent，进行最多一轮修复，再次验证；修复阶段复用同一 Discovery 状态。验证结果是 Agent 侧复核，不等同于官方 Evaluator。
 
-架构与边界见 [`docs/agent_loop_design.md`](docs/agent_loop_design.md)。
+每次运行使用独立 Memory 和 Context 目录。单调时钟 Deadline 管理模型及工具调用，Context 按预算调度截断、屏蔽与摘要。架构与边界见 [`docs/agent_loop_design.md`](docs/agent_loop_design.md) 和 [`docs/tool_discovery_design.md`](docs/tool_discovery_design.md)。
 
 ## 主要模块
 
 | 路径 | 职责 |
 |---|---|
 | `serve.py` | 任务入口、Execution/Verification 调度及模型调用循环 |
-| `agent_control.py` | 计划状态、内部计划工具、验证结果解析和只读 Shell 规则 |
+| `agent_control.py` | 计划与交付物清单、角色规则和验证结论 |
+| `verification.py` | 任务侧只读检查和交付物证据 |
+| `runtime_deadline.py` | 任务、阶段与单次调用的时间预算 |
 | `taskbridge.py` | PLE 运行协议和任务容器访问 |
 | `tool_system/` | Python/MCP 工具注册、Schema、适配和执行 |
 | `tools/` | 工程、文档、数据、CAD/BIM、验证和优化工具 |

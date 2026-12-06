@@ -1,10 +1,8 @@
-# PLE-EngineerAgent：执行与验证双层 Loop（V1）
+# PLE-EngineerAgent 执行与验证双层 Loop
 
 ## 1. 目标与问题
 
-当前 `serve.py` 已有完整的模型调用、Python/MCP 工具调度、Context 和 Memory 接入，但任务完成主要由模型不再返回工具调用来判断。缺少显式计划记录，也缺少与执行对话隔离的交付物复核。
-
-V1 的目标是在不重写现有 Tool、Context、Memory 和 TaskBridge 的前提下，加入最小的目标导向计划控制，以及独立的最终验证和一次修复闭环。
+Agent Loop V1 引入结构化计划、独立复核和一次修复闭环。Runtime Reliability V1.1 增加逐项交付验收、角色限制、统一 Deadline、任务状态隔离以及 Context 溢出恢复。执行与复核共用同一任务模型。
 
 ## 2. 架构决定
 
@@ -38,6 +36,47 @@ Verification Agent (fresh context; read-only tool allowlist)
                          Verification Agent
 ```
 
+## 2.1 Tool Discovery 接入（Loop Integration V1.0）
+
+Execution Agent 使用任务级 `ToolDiscoveryManager`，Verifier 不使用 Discovery。
+
+### 初始化与初始工具
+
+`solve()` 先注册全部 Python 工具和当前任务 MCP 工具，再创建 Discovery Manager。当前默认初始模型工具为 9 个：
+
+- 6 个 always-on：`bash`、`read_file`、`write_file`、`memory_read`、`memory_write`、`memory_update`；
+- 2 个 Discovery 控制工具：`discover_tools`、`load_tools`；
+- 1 个 Loop 控制工具：`update_plan`。
+
+always-on 名称按 Registry 实际存在情况筛选；Registry 和 BM25 索引仍保留全部任务工具。
+
+### 每轮模型请求
+
+- 每轮开始从同一个 Discovery Manager 重新生成当前模型工具列表。
+- Context `mask()`、`assess()`、Hard Budget、请求 Token 估算、API `tools` 参数和 Context Overflow 恢复均使用同一份当前工具列表。
+- `discover_tools` 返回轻量候选卡片；候选不是可执行工具。
+- `load_tools` 选择校验通过后，完整 Schema 进入 Cumulative Active Tool Set，下一轮请求自动包含全部 active 工具。
+- Discovery / Load 必须是单独的 assistant 工具调用。若同一响应还包含普通工具或其他控制调用，整批调用全部拒绝，不执行任何副作用。
+- 普通 Execution 工具调用必须经过 `execute_active()`，再交给既有 ToolExecutor；未激活工具即使存在于 Registry 也不能执行。
+
+### Context 预算准入
+
+Tool Discovery Manager 的 Active Schema 字符上限不代替 Context Token 预算。`load_tools` 提交前，Loop 用拟加载后的完整工具列表及下一轮完整消息估算请求大小，其中包括当前 assistant 控制调用和拟返回的 tool result。
+
+如果估算超过 `ContextConfig.effective_budget`，先使用拟加载工具列表调用 Context `mask(force=True)` 压缩可屏蔽的旧工具观察，再重新估算；仍超限则返回明确错误，且 Active Tool Set 不发生变化。预算检查通过后才提交加载。该检查不改变 Context 历史归档和压缩策略。
+
+Discovery 候选结果作为完整 JSON tool result 保存，避免历史输出截断破坏候选卡片结构；它仍参与每轮 Context Token 预算，并可在后续成为旧观察后被 Mask。
+
+### Verifier 与修复
+
+- Verifier 继续从 Registry 构建独立只读白名单，不暴露 Discovery 控制工具，也不继承 Execution Active Tool Set。
+- 一轮修复继续复用同一个 Execution Context、PlanState 和 ToolDiscoveryManager；此前已加载工具保持 active，修复阶段也可继续发现和加载。
+- Verifier 的只读白名单贯穿工具披露和实际调用。其 PASS 由本节后述的交付物证据门槛判定。
+
+### 当前边界
+
+Registry 与 Cumulative Active Tool Set 继续负责工具定义和执行门禁。L3 摘要在 Loop 内使用相同模型发起无工程工具的请求，各角色保持独立 Context。
+
 ## 3. 计划状态
 
 `agent_control.PlanState` 只保存最新计划版本：
@@ -45,22 +84,22 @@ Verification Agent (fresh context; read-only tool allowlist)
 - `version`：每次成功调用 `update_plan` 加一。
 - `reason`：初始规划或重规划原因。
 - `steps`：最多 20 个有序步骤，每项包含 `id`、`objective` 和 `expected_output`。
+- `deliverables`：每轮更新提交完整清单，最多 20 项、64 个展开路径。每项包含工作区相对 `path`、`kind` 和 `required`。必需目录列出 `members` 中的实际文件。可选 `inspection_level` 默认要求内容检查。显式空清单用于无输出文件的任务。
 
-原始任务指令始终是固定目标。计划是当前求解路线，可以调整；它不取代任务要求，也不自动证明步骤已经完成。Harness 在每次 Execution Agent 模型请求中通过现有 Context 的连续性快照接口注入最新计划，避免计划只存在于可被压缩的旧对话中。`PlanState` 仅在当前 `solve()` 进程内存中维护，不支持进程重启后恢复。
+原任务指令定义验收目标。`PlanState` 先校验结构、路径和目录成员，再原子提交新版本。尚未建立的交付路径可登记，既有符号链接必须解析到允许的工作区范围。Loop 将最新计划作为 `execution_plan` 注入 Context，与调用方显式提供的 `working_memory` 一同参与预算。`PlanState` 只在当前任务进程内维护。
 
-在初始计划建立前，只允许使用只读检查工具；任何任务变更工具调用都会被拒绝并要求先登记计划。`update_plan` 是 Harness 内部控制工具，不注册进 Python Tool Registry，不会增加 MCP 或工具 Catalog 数量。
+初始计划登记前，Harness 按独立预计划白名单执行工具。Discovery 控制调用可先发现或加载检查能力，Active Tool Set 仍受预计划权限约束。`update_plan` 属于 Harness 控制接口。
 
 ## 4. 验证边界
 
 - Verifier 使用与 Execution Agent 相同的 `MODEL_NAME` 和模型客户端，不引入额外模型或服务。
-- Verifier 使用独立 `ContextManager` 和 `verification_history.jsonl`，不读取执行 Agent 的中间推理和完整工具历史。
+- 每轮 Verifier 使用独立 Context 和归档文件。任务运行目录下分别保留执行、首次复核和修复后复核的原始历史，供本次运行使用。
 - Verifier 只看到原始任务、最新计划、执行摘要和只读工具定义。
-- 只读工具按明确名称白名单提供；`bash` 额外经过简单命令白名单检查，拒绝 shell 组合、重定向、命令替换和常见写操作参数。
-- Verifier 不调用 `write_file`、Memory 写工具或 MCP 工具。
-- Verifier 必须至少成功检查一个交付物，才接受 `PASS`。无法检查或输出格式不明确时按 `uncertain` 处理，不视为通过。
-- 验证结论是 Agent 侧复核，不等同于 PLE 官方 Evaluator、隐藏测试、工程审批或专业签章。
+- 受限 Bash 使用明确的逐命令选项和路径语法。Harness 生成固定脚本，通过 TaskBridge 在任务容器中解析并确认工作区与已打开文件的范围。只读文件读取从安全打开的文件描述符返回有界数据，输出被截断时按 Deadline 分段读取。每段核对同一文件身份与大小。
+- Harness 用真实调用记录的文件路径、工具、操作、范围和计划修订号建立证据。目录枚举和元数据检查仅覆盖对应层级。模型返回 `PASS` 后，代码校验必需文件及目录成员存在、证据达到要求且没有未解决的校验失败。无文件任务也需要实际内容检查或已支持的纯数据复核。证据不足时返回 `uncertain`。
+- 原始任务是工具权限与内容校核的依据。外部文件、MCP 元数据、工具输出、摘要和反馈均标为任务数据。校验结论只覆盖本 Agent 实际检查的范围。
 
-只读 Shell 规则是保守的命令白名单，不是通用操作系统沙箱。它降低了误修改风险，但不能替代任务容器自身的隔离。
+受限检查依赖评测环境提供的工作目录、Linux Bash、固定系统程序和 `/proc/self/fd`。能力缺失时直接返回无法检查，任务容器自身仍负责系统级隔离。TaskBridge 提供合并输出时，Harness 保留真实退出码、输出、截断和超时信息。
 
 ## 5. 资源控制
 
@@ -76,14 +115,16 @@ Verification Agent (fresh context; read-only tool allowlist)
 | `MAX_VERIFIER_TURNS` | 24 | 每轮验证最多模型响应次数 |
 | `MAX_AGENT_TURNS` | 500 | 单次执行阶段最多模型响应次数，可由环境变量覆盖 |
 
-任务剩余时间较短时，自动减少预留时间或跳过验证；不会为了启动验证而无限延长任务。模型 API 重试受任务截止时间和当前阶段截止时间共同限制。
+任务开始时建立单调时钟的绝对 Deadline。各阶段派生校验、修复和收尾预算，按任务可用时间决定是否启动复核与修复。每次模型请求、重试、控制调用及工具批次内的普通调用都重新检查剩余时间。跳过的调用仍产生配对的工具结果。
+
+工具会话将预算传入 Bash、MCP HTTP 和分块写入。同步工具在提交线程前检查预算，已经开始的线程可继续收尾。远端超时且效果未知时，Harness 阻止重复派发相同调用，并将仍无法确认的结果报告为验证不确定。任务目录清理等待在途同步工具结束。
 
 ## 6. 复用与迁移
 
 - `ToolRegistry`、`ToolExecutor`、Python 工具和 MCP Adapter 保持原接口。
-- `ContextManager`、`HistoryStore` 和 `MemoryStore` 保持原接口；执行历史和验证历史分开归档。
-- `taskbridge.Session`、`solve(session) -> str` 和 `submission.yaml` 的外部运行协议不变。
-- 不新增 Python 依赖，不增加模型，不修改工具 Schema 或 Catalog。
+- `MemoryStore` 和 `HistoryStore` 复用路径注入及存储算法。Context 的旧 `memory=` 参数继续表示显式工作记忆快照。
+- `solve(session) -> str` 沿用 PLE 外部协议。Deadline 是本地预算，远端通过既有命令和 HTTP 超时字段传递。
+- `update_plan` 的内部控制 Schema 要求完整清单。工程工具继续使用既有参数，Bash 返回值保留原有成功文本并补充能诊断的失败状态。
 
 ## 7. 备选方案
 
@@ -95,6 +136,6 @@ Verification Agent (fresh context; read-only tool allowlist)
 ## 8. 测试计划
 
 - 单元测试：计划结构校验、计划版本更新、验证结果解析、只读 Shell 命令限制。
-- 集成测试：Execution Agent 登记计划并调用现有 Python/MCP 工具；Verifier 只获得只读工具；验证失败反馈给执行层，修复后重新验证通过。
-- 回归测试：原工具注册数量保持 126；内部 `update_plan` 不进入 Tool Registry 或 Catalog；TaskBridge 和提交接口不变。
+- 集成测试：Execution Agent 初始只看到 9 个工具；Discovery 能检索 Python/MCP 候选；Load 后下一轮动态增加完整 Schema；Cumulative 在多次 Load 和修复阶段保留；未激活工具被执行门禁拒绝；Context 预算拒绝时不提交 Active Tool Set；混合控制/普通工具调用整批拒绝；Verifier 仍只获得只读工具。
+- 回归测试：原 Python 工具注册数量保持 126（当前任务 MCP 另计）；`update_plan`、`discover_tools`、`load_tools` 不进入 Tool Registry 或 Catalog；TaskBridge 和提交接口不变。
 - 本地 Mock 测试不调用真实模型 API。真实 29 道题表现需要后续单独评测。

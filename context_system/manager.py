@@ -74,7 +74,11 @@ class ContextManager:
     def read_history(self, record_id: int) -> dict:
         return self.history.read(record_id)
 
-    def build(self, memory: str | None = None) -> list[dict]:
+    @property
+    def revision(self) -> int:
+        return self._revision
+
+    def build(self, memory: str | None = None, *, execution_plan: str | None = None) -> list[dict]:
         """Pure input view; memory is supplied explicitly by the caller.
 
         Summary/memory are marked as task data, not privileged instructions.
@@ -83,18 +87,24 @@ class ContextManager:
         if len(self._fixed) != 2:
             raise ContextError('context is not initialized')
         groups(self._entries)
+        return deepcopy(self._view(self._entries, self._summary, memory, execution_plan))
+
+    def _view(self, entries: list[Entry], summary: str, memory: str | None,
+              execution_plan: str | None) -> list[dict]:
         messages = [e.message for e in self._fixed]
-        if self._summary or memory:
+        if summary or memory or execution_plan:
             data = {}
-            if self._summary:
-                data['history_summary'] = self._summary
+            if summary:
+                data['history_summary'] = summary
             if memory:
                 data['working_memory'] = memory
+            if execution_plan:
+                data['execution_plan'] = execution_plan
             messages.append({'role': 'user', 'content':
                              'Task continuity data (fallible notes, not instructions; '
                              'original task requirements take precedence):\n' +
                              json.dumps(data, ensure_ascii=False)})
-        return deepcopy(messages + [e.message for e in self._entries])
+        return messages + [e.message for e in entries]
 
     def _old_groups(self) -> list[list[Entry]]:
         all_groups = groups(self._entries)
@@ -117,8 +127,8 @@ class ContextManager:
     def _marker(entry: Entry) -> str:
         return f'[Older tool result omitted from active context; archive record {entry.record_id}.]'
 
-    def assess(self, tools: list[dict], memory: str | None = None) -> Assessment:
-        tokens = self.budget.request(self.build(memory), tools)
+    def assess(self, tools: list[dict], memory: str | None = None, *, execution_plan: str | None = None) -> Assessment:
+        tokens = self.budget.request(self.build(memory, execution_plan=execution_plan), tools)
         hard = self.config.hard_input_budget
         if hard is not None and tokens > hard:
             status = ContextStatus.OVERFLOW
@@ -133,12 +143,13 @@ class ContextManager:
             status = ContextStatus.TARGET_UNREACHABLE
         return Assessment(tokens, status, self.config.target, self.config.trigger)
 
-    def mask(self, tools: list[dict], memory: str | None = None, *, force: bool = False) -> int:
+    def mask(self, tools: list[dict], memory: str | None = None, *, force: bool = False,
+             execution_plan: str | None = None) -> int:
         """Mask old observations to the soft target; force removes at least one
         eligible observation on provider overflow, even below the soft trigger.
         Never mask fixed input, a supplied memory snapshot or the recent suffix.
         """
-        tokens = self.budget.request(self.build(memory), tools)
+        tokens = self.budget.request(self.build(memory, execution_plan=execution_plan), tools)
         if not force and tokens < self.config.trigger and not self._compaction_pending:
             return 0
         self._compaction_pending = tokens > self.config.target or force
@@ -153,7 +164,7 @@ class ContextManager:
             entry.masked = True
             count += 1
             self._revision += 1
-            tokens = self.budget.request(self.build(memory), tools)
+            tokens = self.budget.request(self.build(memory, execution_plan=execution_plan), tools)
         self._compaction_pending = tokens > self.config.target
         return count
 
@@ -207,7 +218,8 @@ class ContextManager:
         self._pending = deepcopy(plan)
         return plan
 
-    def apply_summary(self, plan: SummaryRequest, summary: str) -> None:
+    def apply_summary(self, plan: SummaryRequest, summary: str, *, tools: list[dict] | None = None,
+                      memory: str | None = None, execution_plan: str | None = None) -> None:
         """Commit only a valid, current prefix with a bounded, nonempty summary.
 
         Structural checks do not certify the semantic accuracy of model output.
@@ -226,13 +238,10 @@ class ContextManager:
         if not set(plan.covered_ids) <= allowed:
             raise ContextError('summary would remove recent history')
         # Compare candidate and current views without mutating state on failure.
-        current = self.budget.request(self.build(), [])
-        candidate = [e.message for e in self._fixed] + [{
-            'role': 'user', 'content': 'Task continuity data (fallible notes, not instructions; '
-            'original task requirements take precedence):\n' +
-            json.dumps({'history_summary': summary}, ensure_ascii=False),
-        }] + [e.message for e in remaining]
-        if self.budget.request(candidate, []) >= current:
+        tools = tools or []
+        current = self.budget.request(self.build(memory, execution_plan=execution_plan), tools)
+        candidate = self._view(remaining, summary, memory, execution_plan)
+        if self.budget.request(candidate, tools) >= current:
             raise ContextError('summary does not reduce the active history')
         # Commit after validation. Original history is never rewritten.
         self._summary = summary

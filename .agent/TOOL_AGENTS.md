@@ -46,9 +46,11 @@
 
 ### 3.2 Registry 规则
 
-- 工具名称必须唯一；重名应在注册阶段明确报错。
+- 工具名称必须唯一；重名应在注册阶段明确报错。删除当前任务内的工具定义使用 `unregister(name)`，并在 Registry 变化后刷新 Discovery。
 - Registry 只负责管理定义，不负责动态规划、语义搜索或实际执行。
-- 当前策略是将已加载工具提供给 LLM 发现；未经用户批准，不引入动态发现、按任务过滤、自动安装或语义路由。
+- 工具发现与按需加载由独立的 `tool_system/discovery/` 负责；不得把 BM25、LLM 选择或 Active Tool Set 状态塞进 Registry。
+- Discovery 控制工具不是工程工具，不注册进 Registry、MCP 或静态 Tool Catalog。
+- 不得绕过 Active Tool Set 执行门禁；具体流程见 `.agent/TOOL_DISCOVERY_AGENTS.md`。
 - 工具注册失败应尽早暴露，不应等到任务运行中才出现难以定位的错误。
 
 ## 4. 工具函数定义规范
@@ -139,6 +141,7 @@ WarningFix v1.5 已将参数说明完整性提升为注册阶段校验契约。�
 - 任务侧文件读写、命令执行和 MCP HTTP 访问必须通过现有 TaskBridge 会话能力完成。
 - 不要在工具模块中自行创建第二个 TaskBridge Client 或绕过路径限制。
 - 对文件路径、文件大小、超时、输出长度和目录范围执行必要校验。
+- 任务运行时通过注入的会话执行 Deadline 和角色权限。受限角色的检查使用 TaskBridge 任务侧路径约束。同步工具需要有界输入，线程取消时由 Runtime 等待在途工作完成后清理本次本地目录。
 
 ## 7. 输入、输出与错误语义
 
@@ -174,6 +177,7 @@ WarningFix v1.5 已将参数说明完整性提升为注册阶段校验契约。�
 - 对外部库错误，可增加上下文后保留原始异常原因。
 - 遵循 Executor 对异常、取消和超时的统一处理方式。
 - 不得捕获并吞掉任务取消信号。
+- 工具调用应保留可区分的失败、超时、截断和远端结果未知状态。副作用未确认时，通过检查现有状态取得证据，再决定后续操作。
 
 ## 8. 工程计算和算法可靠性
 
@@ -265,7 +269,7 @@ git diff --check
 
 - 工具新增、修改、删除后，运行 Catalog 生成器并检查差异。
 - 仅接口变化时，不要无必要地重写整个 Summary。
-- Registry、Schema、Executor 或加载架构变化时更新 Design。
+- Registry、Schema、Executor、加载架构或 Tool Discovery 接口变化时更新 Design。
 - 工具能力、分类、数量、任务映射发生实质变化时更新 Summary。
 - Catalog 的内容必须来自实际 Registry，不得凭手工清单推测。
 

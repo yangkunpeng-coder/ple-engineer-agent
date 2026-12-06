@@ -1,9 +1,9 @@
 # PLE-EngineerAgent Tool System 设计方案
 
-- 版本：V1.0（初版实施基线）
+- 版本：V1.2（Tool Discovery V1.0 + Agent Loop Integration V1.0）
 - 基础：用户提供的 Minimal Agent（`minimal-agent.zip`，基线提交 `dd20d4b`）
 - 研发路线：先固定工具系统，再用 29 道任务逐步增加和完善 Python 工具库。
-- 管理文档仅两份：本文件与 `docs/tool_catalog.md`（工具清单自动生成）。
+- 核心管理文档：本文件、`docs/tool_catalog.md`（自动生成）与 `docs/tool_discovery_design.md`（按需发现设计）。
 
 > **Memory V1.0 集成：** `ToolContext` 新增可选 `memory` 字段，注册三个 Agent 本地记忆工具。此类工具不通过 TaskBridge，仍复用现有 Registry、Schema 和 Executor；详见 [Memory System 设计](memory_system_design.md)。
 
@@ -11,7 +11,7 @@
 
 保留 Minimal Agent 的 `solve(session)`、模型接口、重试、上下文截断、收尾流程和 TaskBridge 协议。新增工具系统负责 Python 工具的定义、注册、加载、Schema 生成和执行；复用竞赛提供的 MCP 服务和现有 `taskbridge.MCPClient`，不开发 MCP Server。
 
-每个任务创建独立 Registry，加载全部已启用的 Python 工具与该任务实际可连接的 MCP 工具，每次模型请求发送完整列表。LLM 自行选择调用哪个工具。不做语义检索、按任务筛选、动态发现、自动安装依赖或多智能体工作流。
+每个任务创建独立 Registry，加载全部已启用的 Python 工具与该任务实际可连接的 MCP 工具。Registry 始终保存完整定义；Tool Discovery V1.0 在其上增加 BM25L 候选检索、主 LLM 语义选择、完整 Schema 按需加载和任务级 Cumulative Active Tool Set。Agent Loop Integration V1.0 已接入 `serve.py`：Execution Agent 初始暴露 6 个 always-on、2 个 Discovery 控制和 1 个计划控制工具，按需更新完整 Schema，并在执行前经过 Active Tool Set 门禁；Verifier 继续使用独立只读白名单。Discovery 不新增模型或智能体。详见 [Tool Discovery V1.0](tool_discovery_design.md) 与 [Agent Loop 设计](agent_loop_design.md)。
 
 保留官方原有 `bash`、`read_file`、`write_file` 工具及其名称和使用方式。禁止新增在 Agent 自身进程中直接执行模型任意代码的工具；原有 Bash 经 TaskBridge 在 Task Container 执行的能力不受影响。
 
@@ -21,37 +21,32 @@
 
 ```text
 ple-engineer-agent/
-├── serve.py                   # 原 Agent Loop，接入 Tool System
-├── taskbridge.py              # 官方通信协议，不修改
-├── submission.yaml            # 原部署入口，不修改
-├── requirements.txt           # 增加 Schema / 参数校验依赖
+├── serve.py                   # Agent Loop；Execution Agent 已接入动态 Tool Discovery
+├── taskbridge.py              # 官方通信协议
 ├── docs/
-│   ├── tool_system_design.md  # 架构基线
+│   ├── tool_system_design.md  # Tool System 架构基线
+│   ├── tool_discovery_design.md # Tool Discovery V1.0 设计
 │   └── tool_catalog.md        # 自动生成的 Python 工具清单
 ├── tool_system/
-│   ├── __init__.py
 │   ├── types.py               # ToolSpec / ToolContext / ToolResult
-│   ├── decorator.py           # @tool，仅标记函数
-│   ├── schema.py              # Docstring + Type Hints → Pydantic / JSON Schema
-│   ├── registry.py            # 工具字典，检查名称冲突
-│   ├── loader.py              # 按显式模块清单导入、收集和注册
-│   ├── executor.py            # 参数校验、统一调用、结果与异常
-│   ├── mcp_adapter.py         # TaskBridge MCP 接入、命名与结果适配
-│   ├── llm_adapter.py         # Chat Completions 工具格式
-│   ├── errors.py              # 工具定义及查询异常
-│   └── catalog.py             # 从实际 Registry 生成 Markdown 清单
+│   ├── decorator.py           # @tool 标记
+│   ├── schema.py              # Docstring + Type Hints → Schema
+│   ├── registry.py            # 完整定义唯一来源
+│   ├── loader.py              # Python 工具加载
+│   ├── executor.py            # 参数校验与执行
+│   ├── mcp_adapter.py          # 当前任务 MCP 接入
+│   ├── llm_adapter.py          # 模型工具 Schema 转换
+│   ├── catalog.py              # 静态 Catalog 生成
+│   ├── retrieval/              # BM25L、Tokenizer、轻量检索卡片
+│   └── discovery/              # Discovery 控制接口、选择校验、Active Tool Set
 ├── tools/
-│   ├── __init__.py
-│   ├── bootstrap.py           # 显式工具模块清单
-│   ├── builtin.py             # 原始 3 个 Minimal Agent 工具
-│   └── data/
-│       ├── __init__.py
-│       ├── json_tools.py
-│       ├── csv_tools.py
-│       └── statistics.py
-└── tests/tool_system/
-    ├── test_system.py
-    └── test_agent_integration.py
+│   ├── bootstrap.py            # 显式工具模块清单
+│   ├── builtin.py              # bash / read_file / write_file
+│   ├── memory.py               # 任务内 Memory 工具
+│   └── ...                     # 按领域组织的工程工具
+└── tests/
+    ├── test_tool_retrieval.py
+    └── test_tool_discovery.py
 ```
 
 未来按能力领域扩展 `tools/document/`、`tools/image/`、`tools/cad_bim/`、`tools/engineering/`、`tools/optimization/`、`tools/verification/` 等。一个 Python 文件可以包含一个或多个工具与普通辅助函数；Registry 不依赖物理文件划分。不要按题号制作专用求解器。
@@ -93,28 +88,29 @@ def multiply(value: float, factor: float = 1.0) -> float:
 
 `ToolSpec` 保存 `name`、`description`、`input_schema`、`source`、`handler`、`input_model`、`context_parameter` 与 `metadata`。Python 工具保存函数及校验模型；MCP 工具保存原始服务名称、原始工具名、客户端及 JSON Schema validator。内部定义独立于模型 API。
 
-`ToolRegistry` 提供 `register(spec)`、`get(name)`、`get_all()`、`list_names()`。Python 定义不合规范或重复注册时立即报错，不静默覆盖。Registry 不扫描目录、不筛选工具、不执行工具。
+`ToolRegistry` 提供 `register(spec)`、`unregister(name)`、`get(name)`、`get_all()`、`list_names()`。Python 定义不合规范或重复注册时立即报错，不静默覆盖。Registry 不扫描目录、不筛选工具、不执行工具。
 
 `load_python_tools(registry, TOOL_MODULES)` 导入 `tools/bootstrap.py` 中明确列出的模块，收集标记函数，由 `schema.build_spec()` 生成 ToolSpec 后注册。新文件只需在 bootstrap 增加一条模块路径；同一文件增加工具不需修改清单。
 
-`register_mcp_tools(registry, session)` 读取当前任务的 `session.mcp_servers`，复用 `MCPClient.initialize()`、`list_tools()` 和 `call_tool()`。对外工具名称使用 `mcp_<server>_<original_name>`，非法字符或超长名称使用清洗及稳定哈希后缀，保留原名用于实际调用。服务器初始化/列举失败或单个定义无效时记录日志并保留其他可用工具；不默默覆盖重名。无 MCP 的任务直接使用 Python 工具。初版只支持现有 Streamable HTTP 接口。
+`register_mcp_tools(registry, session)` 只读取当前任务的 `session.mcp_servers`，使用 TaskBridge 的 Streamable HTTP。模型工具名由 `mcp_<server>_<original_name>` 派生，原名用于调用。每个服务记录初始化、列举、分页和注册状态。Cursor 原样转发，末页省略 `nextCursor`。重复、无效 Cursor 或有后续页的上限耗尽视为列表不完整，放弃该服务的分页结果。列举成功后保留合法定义，逐项拒绝畸形定义与重名。部分服务失败时，Loop 将有界的诊断发送给 Execution，Python 与其他可用服务继续工作。
 
-`to_llm_tools(registry)` 输出 OpenAI-compatible Chat Completions 的 `type/function/name/description/parameters` 格式。第一版不按数量限制或筛选工具；若真实模型 API 拒绝完整工具列表，须记录实际限制并另行决策，不在 V1.0 暗中改变全量暴露策略。
+`to_llm_tools(registry)` 保留全量转换接口，供兼容调用和独立 Verifier 使用。Tool Discovery V1.0 提供 `ToolDiscoveryManager`：Execution Agent 初始暴露 `discover_tools`、`load_tools`、`update_plan` 和显式指定的 always-on 工具；BM25L 返回轻量候选卡片，主 LLM 选择后才加载完整 Schema。控制工具不注册进 Registry 或静态 Catalog。当前 `serve.py` 每轮动态生成模型工具列表，普通 Execution 工具调用先通过 Active Tool Set 执行门禁；Load 提交前使用 Context System 预算准入。Verifier 不使用 Discovery，继续使用独立只读工具白名单。完整生命周期和接口见 `docs/tool_discovery_design.md`。
 
-`ToolExecutor.execute(name, arguments)` 根据注册表查找工具，校验参数，注入上下文，然后调用 Python handler（异步直接 await，同步在线程中运行）或原 MCP 客户端。结果统一为 `ToolResult(ok, content)`，由当前入口交给 Context System 先归档再按预算截断超长文本；工具系统不管理上下文压缩。TaskBridge 取消和 asyncio 取消必须继续向上传播。普通异常转换为错误结果，避免整个 Agent 因一个工具出错而退出；日志记录工具名、状态、耗时，不记录原始模型参数。
+`ToolExecutor.execute(name, arguments)` 查询工具、校验参数并注入运行上下文。受限角色的会话只提供任务工作区内的读操作。上下文可携带绝对 Deadline，异步工具、远端请求和分块文件写入各按剩余预算处理。同步工具在线程里运行，开始前检查预算。结果用 `ToolResult` 表示，可报告截断、超时、预算耗尽及结果未知。TaskBridge 和 asyncio 的取消信号继续向上传播。日志记录工具名、状态和耗时。
 
 ```text
 solve(session)
   ├─ 创建任务独立 Registry
-  ├─ Loader → Python 模块 → @tool → Schema → Registry
-  ├─ MCP Adapter → 当前任务 MCP → Registry
-  ├─ LLM Adapter → 全部工具定义 → LLM
-  └─ Agent Loop
-       └─ Tool Call → Executor → Registry 查询 + 参数校验
-           ├─ Python handler（可注入 TaskBridge session）
-           └─ MCPClient.call_tool（保留原始工具名）
-                 ↓
-             ToolResult → clip → LLM → 下一轮
+  ├─ Python Loader + 当前任务 MCP Adapter → Registry
+  ├─ ToolDiscoveryManager
+  │    ├─ BM25L → 候选卡片
+  │    ├─ 主 LLM 选择 → Context 预算准入 → Tool Loader
+  │    └─ Cumulative Active Tool Set
+  ├─ Execution Agent（动态工具列表 + Active 执行门禁）
+  │    └─ Tool Call → 既有 Executor → Registry 查询 + 参数校验
+  │          ├─ Python handler
+  │          └─ MCPClient.call_tool
+  └─ Verification Agent（独立只读工具白名单，不使用 Discovery）
 ```
 
 ## 5. 执行环境、可靠性和已知边界
@@ -123,7 +119,7 @@ Agent Container 和 Task Container 是分开的，不假设共享文件系统和
 
 初版模型结果仍为文本：MCP 文本、结构化数据和资源引用会返回，图像/音频/二进制内容只返回省略提示。后续若任务需要模型直接看图，单独扩展多模态结果链路，不隐式改变现有 Loop。
 
-Python 同步工具在线程中执行，不能强制终止线程。工具应有限、可预测，耗时计算和独立进程超时控制后续按任务需要建设。MCP 初始化/列表每服务有最多 60 秒的本地等待预算，MCP 请求沿用 TaskBridge 超时与会话取消；没有全局重试、复杂沙箱或自动依赖安装。
+同步线程使用执行前准入和工具自身的输入上限，任务取消后可能仍需收尾。MCP 初始化与分页共享每服务至多 60 秒的预算，同时受任务 Deadline 节制。每次 RPC 计算新的 HTTP 超时。远端结果未知时保留诊断并阻止相同调用被盲目重放。TaskBridge 的文件写入按现有协议分块，部分写入仍可能留下不完整文件。
 
 当前新增依赖仅 Pydantic 和 jsonschema（以及它们正常的传递依赖）；保留现有模型 SDK 与 WebSocket 版本。真实模型是否接受所有 MCP/Pydantic Schema 关键字、实际网关工具数量及兼容性必须通过竞赛环境验证，不能由离线单测代替。
 
@@ -158,6 +154,6 @@ Python 同步工具在线程中执行，不能强制终止线程。工具应有�
 .venv/bin/python -m tool_system.catalog --check
 ```
 
-核心验收：多工具同模块注册、跨文件加载、辅助函数不暴露、Schema 与注释自动生成、默认值和约束、重复名称检测、参数错误与执行错误可反馈、原 Bash/文件读写可用、任务 MCP 分页注册与调用、任务会话隔离、完整工具定义送入模型、工具结果进入下一轮 Loop。真实模型 API、真实 MCP 网关与 29 道任务回归另行执行。
+核心验收：多工具同模块注册、跨文件加载、辅助函数不暴露、Schema 与注释自动生成、默认值和约束、重复名称检测、参数错误与执行错误可反馈、原 Bash/文件读写可用、任务 MCP 分页注册与调用、任务会话隔离；Tool Discovery / Loop 集成还须覆盖初始最小工具集、BM25 候选检索、独立控制调用、LLM 选择校验、完整 Schema 按需加载、Cumulative Active Tool Set、未激活工具执行拒绝、Context 预算准入拒绝的原子性和 Verifier 只读隔离。离线集成测试不替代真实模型 API、真实 MCP 网关和 29 道任务端到端回归。
 
 本文件为后续工具系统设计基线。需求变化时先更新本文件，再修改架构；常规增加工具只需更新工具库、测试与工具清单。

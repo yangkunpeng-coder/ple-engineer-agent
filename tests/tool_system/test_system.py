@@ -1,4 +1,7 @@
+import base64
 import json
+from pathlib import PurePosixPath
+import shlex
 from typing import Any
 import unittest
 
@@ -76,9 +79,33 @@ class FakeSession:
     async def exec(self, command: str, /) -> dict[str, Any]:
         if command == "cancel":
             raise taskbridge.Cancelled()
+        arguments = shlex.split(command)
+        if len(arguments) == 13 and arguments[7] == "ple-read":
+            workdir = PurePosixPath(arguments[8])
+            path, offset, size, limit = arguments[9:]
+            relative = str(PurePosixPath(path).relative_to(workdir))
+            data = self.files.get(path, self.files.get(relative))
+            if data is None:
+                return {"exit_code": 126, "output": "missing regular file"}
+            content = data[int(offset):int(offset) + int(size)] if len(data) <= int(limit) else b""
+            return {"exit_code": 0, "output": f"{len(data)}\t{len(data)}\t{path}\n" + base64.b64encode(content).decode()}
+        if len(arguments) >= 9 and arguments[7] == "ple-probe":
+            workdir = PurePosixPath(arguments[8])
+            files = {str(PurePosixPath(workdir, path)): data for path, data in self.files.items()}
+            rows = []
+            for name in arguments[9:]:
+                if name in files:
+                    rows.append(f"file\t{len(files[name])}\t{name}")
+                elif name == str(workdir) or any(path.startswith(name.rstrip("/") + "/") for path in files):
+                    rows.append(f"directory\t-\t{name}")
+                else:
+                    rows.append(f"missing\t-\t{name}")
+            return {"exit_code": 0, "output": "\n".join(rows)}
         return {"exit_code": 0, "output": command}
 
     async def read_file(self, path: str, /) -> bytes:
+        if path not in self.files and PurePosixPath(path).is_absolute():
+            path = str(PurePosixPath(path).relative_to(self.workdir))
         return self.files[path]
 
     async def write_file(self, path: str, content: bytes | str, /) -> int:
@@ -139,6 +166,21 @@ class ToolTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(json.loads(await call("inspect_json", {"path": "x.json", "max_items": 1}))["keys"], ["alpha"])
         self.assertTrue(json.loads(await call("preview_csv", {"path": "x.csv", "max_rows": 1}))["has_more"])
         self.assertEqual(json.loads(await call("calculate_statistics", {"values": [1, 2, 3]}))["mean"], 2)
+
+    async def test_bash_failure_and_timeout_status(self):
+        async def exec_result(command):
+            if command == "failure":
+                return {"exit_code": 2, "output": "diagnostic"}
+            return {"exit_code": 0, "output": "partial", "timed_out": True, "truncated": True}
+
+        self.session.exec = exec_result
+        failed = await self.executor.execute("bash", {"command": "failure"})
+        timed_out = await self.executor.execute("bash", {"command": "timeout"})
+        self.assertFalse(failed.ok)
+        self.assertIn("exit code 2\ndiagnostic", failed.content)
+        self.assertFalse(timed_out.ok)
+        self.assertTrue(timed_out.truncated)
+        self.assertEqual(timed_out.status, "outcome_unknown")
 
     async def test_validation_and_nested(self) -> None:
         self.registry.register(build_spec(nested))

@@ -57,6 +57,64 @@ class WarningFixV11Tests(unittest.IsolatedAsyncioTestCase):
                     await client.list_tools()
         self.assertEqual(await taskbridge.MCPClient(Transport({"tools": []}), "http://mock/mcp").list_tools(), [])
 
+    async def test_tools_list_rejects_invalid_page_limit(self) -> None:
+        client = taskbridge.MCPClient(Transport({"tools": []}), "http://mock/mcp")
+        for limit in (0, -1, True, 1.5):
+            with self.subTest(limit=limit):
+                with self.assertRaises(ValueError):
+                    await client.list_tools(max_pages=limit)
+
+    async def test_tools_list_rejects_incomplete_pagination(self) -> None:
+        client = taskbridge.MCPClient(Transport({"tools": [], "nextCursor": "next"}), "http://mock/mcp")
+        with self.assertRaisesRegex(taskbridge.MCPError, "pagination incomplete"):
+            await client.list_tools(max_pages=1)
+
+    async def test_tools_list_rejects_repeated_cursor(self) -> None:
+        client = taskbridge.MCPClient(Transport({"tools": [], "nextCursor": "same"}), "http://mock/mcp")
+        with self.assertRaisesRegex(taskbridge.MCPError, "repeated nextCursor"):
+            await client.list_tools(max_pages=3)
+
+    async def test_empty_cursor_is_round_tripped_and_null_is_invalid(self) -> None:
+        requests = []
+
+        class Pages(Transport):
+            async def http(self, url, method, headers, body, *, timeout_sec):
+                request = json.loads(body)
+                requests.append(request["params"])
+                result = {"tools": [], "nextCursor": ""} if len(requests) == 1 else {"tools": []}
+                return await Transport(result).http(url, method, headers, body, timeout_sec=timeout_sec)
+
+        self.assertEqual(await taskbridge.MCPClient(Pages(), "http://mock/mcp").list_tools(), [])
+        self.assertEqual(requests, [{}, {"cursor": ""}])
+        with self.assertRaisesRegex(taskbridge.MCPError, "invalid nextCursor"):
+            await taskbridge.MCPClient(Transport({"tools": [], "nextCursor": None}), "http://mock/mcp").list_tools()
+
+    async def test_registration_report_distinguishes_failed_and_partial_servers(self) -> None:
+        class MixedServers(FakeSession):
+            async def http(self, url, method, headers, body, *, timeout_sec):
+                request = json.loads(body)
+                if request["method"] == "tools/list":
+                    valid = {"name": "read_result", "inputSchema": {"type": "object"}}
+                    if url.endswith("/cycle"):
+                        result = {"tools": [valid], "nextCursor": "repeated"}
+                    elif url.endswith("/partial"):
+                        result = {"tools": [valid, {"name": "bad", "inputSchema": []}, valid]}
+                    else:
+                        result = {"tools": [valid]}
+                    return await Transport(result).http(url, method, headers, body, timeout_sec=timeout_sec)
+                return await super().http(url, method, headers, body, timeout_sec=timeout_sec)
+
+        session = MixedServers()
+        session.mcp_servers = [{"name": name, "url": "http://mock/" + name} for name in ("good", "partial", "cycle")]
+        registry = ToolRegistry()
+        report = await register_mcp_tools(registry, session)
+        statuses = {entry.service: entry for entry in report}
+        self.assertEqual(set(registry.list_names()), {"mcp_good_read_result", "mcp_partial_read_result"})
+        self.assertEqual(statuses["good"].status, "ready")
+        self.assertEqual((statuses["partial"].status, statuses["partial"].registered, statuses["partial"].skipped),
+                         ("partial", 1, 2))
+        self.assertEqual((statuses["cycle"].status, statuses["cycle"].stage), ("incomplete", "pagination"))
+
     async def test_session_http_types(self) -> None:
         url = "http://mock/mcp"
         session = taskbridge.Session(Mock(spec=ServerConnection), {"instruction": "test", "mcp_servers": [{"url": url}]})

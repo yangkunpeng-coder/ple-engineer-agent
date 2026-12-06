@@ -14,14 +14,14 @@ memory_system/
 ├── store.py
 └── instructions.py
 tools/memory.py
-runtime/memory/MEMORY.md
+runtime/tasks/<run>/memory/MEMORY.md
 tests/memory_system/test_store.py
 tests/tool_system/test_memory_tools.py
 .agent/MEMORY_AGENTS.md
 docs/memory_system_design.md
 ```
 
-`runtime/memory/MEMORY.md` 相对于 `serve.py` 所在的项目根目录解析，不依赖当前工作目录。运行时由 `solve()` 创建目录并重置文件；本地连续测试也不继承前一次运行。PLE 每题使用独立 Agent Container，因此不另建 session UUID 目录。V1.0 不支持同一项目路径下多个并发 `solve()` 共享固定文件的运行方式；若未来需要，须由 Runtime 提供独立路径，而非共享文件。
+`solve()` 在项目 `runtime/tasks/` 下创建独立运行目录，向 MemoryStore 注入路径。并发会话各拥有自己的记忆文件与 Context 历史。正常完成、异常或取消时清理本次目录。如果同步工具仍在运行，待线程完成后清理。清理错误只进入日志。
 
 文件位于 Agent Container，不经过 TaskBridge，不属于 Task Container 的交付物。容器销毁后不保证保存。`/runtime/` 被 Git 忽略；不得将运行时内容作为提交构建输入。初始 Markdown 模板不含任何具体任务资料。
 
@@ -72,7 +72,7 @@ docs/memory_system_design.md
 
 所有工具均声明必需的 `context: ToolContext`，由 Harness 注入，模型 Schema 不暴露 context、path 或其他会话参数。存储路径由 Harness 决定。`ToolContext.memory: MemoryStore | None = None` 保持原 `ToolContext(session)` 调用兼容；缺少 Store 时三个工具返回错误。
 
-`serve.py` 在 `solve()` 初始化 Store、注入 `ToolContext`，将 `memory_system/instructions.py` 的通用记忆规则追加到现有 SYSTEM 内容。`tools/bootstrap.py` 显式加载 `tools.memory`（紧随基础工具）。现有 Registry、Loader、Schema Builder、Executor 和 MCP 不需更改，静态 Python 工具由 123 增至 126，模块由 80 增至 81；任务 MCP 另计。工具清单由 `python -m tool_system.catalog` 生成。
+`serve.py` 在 `solve()` 初始化 Store、注入 `ToolContext`，并保留现有记忆规则。三项记忆工具继续由 `tools/bootstrap.py` 显式加载。Execution Plan 的最新版本进入 Context 的 `execution_plan` 字段。调用方显式提供的记忆快照进入 `working_memory`。Markdown 持久化仅覆盖当前任务，格式与三项工具契约沿用 V1.0。
 
 ## 6. 记忆维护与容量
 

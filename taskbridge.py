@@ -52,6 +52,7 @@ import urllib.parse
 
 from websockets.asyncio.server import ServerConnection, serve as _ws_serve
 from websockets.exceptions import ConnectionClosed
+from runtime_deadline import Deadline, DeadlineExceeded, OperationTimeout
 
 # Limits the evaluator enforces (docs/protocol.md). It counts a message past one
 # of them as malformed, or closes the connection.
@@ -106,11 +107,12 @@ class Session:
         else []
     )
     budget = self.limits.get("agent_timeout_sec")
-    self.deadline = (
-        time.monotonic() + budget
-        if isinstance(budget, (int, float)) and budget > 0
-        else None
-    )
+    self.deadline = None
+    if type(budget) in (int, float) and budget > 0:
+      with contextlib.suppress(OverflowError):
+        end = time.monotonic() + budget
+        if math.isfinite(end):
+          self.deadline = end
     self.final_message = ""
     self.cancelled = asyncio.Event()
     self._ids = itertools.count(1)
@@ -228,12 +230,13 @@ class Session:
     finally:
       self._waiting.pop(rid, None)
 
-  async def exec(self, command: str, timeout_sec: int = 120) -> dict[str, Any]:
+  async def exec(self, command: str, timeout_sec: int = 120, *, deadline: Deadline | None = None) -> dict[str, Any]:
     """Runs `bash -c command` inside the task container in `workdir`.
 
     Args:
       command: Shell command string to execute.
       timeout_sec: Timeout in seconds (clamped to `1..MAX_TIMEOUT_SEC`).
+      deadline: Optional local budget for dispatch and waiting.
 
     Returns:
       Result dictionary with `exit_code`, `output`, `truncated`, and
@@ -243,11 +246,13 @@ class Session:
       TaskError: If the command is invalid or the evaluator reports an error.
       Cancelled: If the session is cancelled while waiting.
     """
-    result = await self.request(
-        "exec",
-        command=_text("exec: the command", command),
-        timeout_sec=_seconds(timeout_sec),
-    )
+    limit = _seconds(timeout_sec)
+    timeout = limit if deadline is None else deadline.wire_timeout(limit)
+
+    async def execute():
+      return await self.request("exec", command=_text("exec: the command", command), timeout_sec=timeout)
+
+    result = await execute() if deadline is None else await deadline.limit(cap=timeout).wait(execute, outcome_unknown=True)
     if not result.get("ok", True):
       raise TaskError(result.get("error"))
     return result
@@ -291,7 +296,7 @@ class Session:
     )
 
   async def write_file(
-      self, path: str, data: bytes | str, append: bool = False
+      self, path: str, data: bytes | str, append: bool = False, *, deadline: Deadline | None = None
   ) -> int:
     """Writes `data` to `path` in the task container in `WRITE_CHUNK` parts.
 
@@ -299,6 +304,7 @@ class Session:
       path: Destination path inside the task container.
       data: Bytes or UTF-8 string content to write.
       append: Whether to append to an existing file instead of overwriting.
+      deadline: Optional local budget checked before every chunk.
 
     Returns:
       The resulting file size in bytes as reported by the evaluator.
@@ -314,13 +320,22 @@ class Session:
     size = 0
     for start in range(0, max(len(data), 1), WRITE_CHUNK):
       chunk = data[start : start + WRITE_CHUNK]
-      result = await self.request(
-          "write_file",
-          path=path,
-          append=bool(append) or start > 0,
-          content_b64=base64.b64encode(chunk).decode(),
-      )
+
+      async def send_chunk():
+        return await self.request(
+            "write_file", path=path, append=bool(append) or start > 0,
+            content_b64=base64.b64encode(chunk).decode(),
+        )
+
+      try:
+        result = await send_chunk() if deadline is None else await deadline.wait(send_chunk, outcome_unknown=True)
+      except DeadlineExceeded as exc:
+        if start:
+          raise OperationTimeout(outcome_unknown=True) from exc
+        raise
       if not result.get("ok"):
+        if start:
+          raise TaskError("write failed after earlier chunks were sent; the file may be incomplete")
         raise TaskError(result.get("error"))
       size = result.get("size", size)
     return size
@@ -1012,6 +1027,15 @@ class MCPError(RuntimeError):
   """Raised when an MCP server returns an HTTP/JSON-RPC error or bad reply."""
 
 
+class MCPPaginationError(MCPError):
+  """The server did not establish a complete tool catalog."""
+
+
+@dataclasses.dataclass
+class MCPListDiagnostics:
+  invalid_definitions: int = 0
+
+
 class MCPTransport(Protocol):
   """HTTP subset of Session required by MCPClient (also usable by test doubles)."""
 
@@ -1056,6 +1080,8 @@ class MCPClient:
       method: str,
       params: dict[str, Any] | None = None,
       notify: bool = False,
+      *,
+      deadline: Deadline | None = None,
   ) -> dict[str, Any] | None:
     """Sends a JSON-RPC request or notification to the MCP server.
 
@@ -1079,12 +1105,14 @@ class MCPClient:
     }
     if not notify:
       message["id"] = next(self._ids)
-    reply = await self.session.http(
-        self.url,
-        "POST",
-        dict(self.headers),
-        json.dumps(message).encode(),
-        timeout_sec=self.timeout_sec,
+    timeout = self.timeout_sec if deadline is None else deadline.wire_timeout(self.timeout_sec)
+    payload = json.dumps(message).encode()
+
+    async def request_http():
+      return await self.session.http(self.url, "POST", dict(self.headers), payload, timeout_sec=timeout)
+
+    reply = await request_http() if deadline is None else await deadline.limit(cap=timeout).wait(
+        request_http, outcome_unknown=method == "tools/call"
     )
     if reply.get("truncated"):
       raise MCPError(
@@ -1144,7 +1172,7 @@ class MCPClient:
       ]
     return found
 
-  async def initialize(self) -> dict[str, Any]:
+  async def initialize(self, *, deadline: Deadline | None = None) -> dict[str, Any]:
     """Performs the MCP `initialize` handshake and records the protocol version.
 
     Returns:
@@ -1157,6 +1185,7 @@ class MCPClient:
             "capabilities": {},
             "clientInfo": {"name": self.client, "version": "1.0"},
         },
+        deadline=deadline,
     )
     if result is None:
       raise MCPError("initialize: missing result")
@@ -1164,51 +1193,68 @@ class MCPClient:
     self.headers["MCP-Protocol-Version"] = (
         version if isinstance(version, str) and version else self.VERSION
     )
-    await self.rpc("notifications/initialized", notify=True)
+    await self.rpc("notifications/initialized", notify=True, deadline=deadline)
     return result
 
-  async def list_tools(self, max_pages: int = 100) -> list[dict[str, Any]]:
+  async def list_tools(self, max_pages: int = 100, *, deadline: Deadline | None = None,
+                       diagnostics: MCPListDiagnostics | None = None) -> list[dict[str, Any]]:
     """Lists all named tools exposed by the MCP server across paginated results.
 
     Args:
       max_pages: Maximum number of `tools/list` pages to fetch.
+      deadline: Optional shared budget for all pages.
+      diagnostics: Optional observer for discarded malformed definitions.
 
     Returns:
       List of tool definition dictionaries with normalized `description` and
       `inputSchema` fields.
     """
+    if isinstance(max_pages, bool) or not isinstance(max_pages, int) or max_pages < 1:
+      raise ValueError("max_pages must be a positive integer")
+
     tools, cursor = [], None
-    for _ in range(max_pages):
-      page = await self.rpc("tools/list", {"cursor": cursor} if cursor else {})
+    seen_cursors: set[str] = set()
+    invalid = 0
+    for page_number in range(max_pages):
+      try:
+        page = await self.rpc("tools/list", {"cursor": cursor} if cursor is not None else {}, deadline=deadline)
+      except (MCPError, TaskError, DeadlineExceeded, OperationTimeout) as exc:
+        if page_number:
+          raise MCPPaginationError("tools/list: pagination incomplete after a later page failed") from exc
+        raise
       if page is None:
         raise MCPError("tools/list: missing result")
       found = page.get("tools")
       if not isinstance(found, list):
         raise MCPError("tools/list: expected a tools array")
-      tools += [
-          {
-              **t,
-              "description": str(t.get("description") or ""),
-              "inputSchema": (
-                  t["inputSchema"]
-                  if isinstance(t.get("inputSchema"), dict)
-                  else {}
-              ),
-          }
-          for t in found
-          if isinstance(t, dict)
-          and isinstance(t.get("name"), str)
-          and t["name"]
-      ]
-      cursor = page.get("nextCursor")
-      if cursor is None or cursor == "":
+      for tool in found:
+        if (
+            not isinstance(tool, dict)
+            or not isinstance(tool.get("name"), str) or not tool["name"].strip()
+            or not isinstance(tool.get("inputSchema"), dict)
+            or (tool.get("description") is not None and not isinstance(tool["description"], str))
+        ):
+          invalid += 1
+          continue
+        tools.append({**tool, "description": tool.get("description") or ""})
+      if "nextCursor" not in page:
         break
+      cursor = page.get("nextCursor")
       if not isinstance(cursor, str):
-        raise MCPError("tools/list: invalid nextCursor")
+        raise MCPPaginationError("tools/list: invalid nextCursor")
+      if cursor in seen_cursors:
+        raise MCPPaginationError("tools/list: repeated nextCursor")
+      seen_cursors.add(cursor)
+      if page_number + 1 >= max_pages:
+        raise MCPPaginationError("tools/list: pagination incomplete (max_pages reached with nextCursor)")
+    if diagnostics is not None:
+      diagnostics.invalid_definitions = invalid
+    elif invalid:
+      raise MCPError(f"tools/list: {invalid} invalid tool definitions")
     return tools
 
   async def call_tool(
-      self, name: str, arguments: dict[str, Any]
+      self, name: str, arguments: dict[str, Any], *, deadline: Deadline | None = None
   ) -> dict[str, Any]:
     """Invokes tool `name` on the MCP server with `arguments`.
 
@@ -1219,7 +1265,7 @@ class MCPClient:
     Returns:
       The `tools/call` result dictionary from the MCP server.
     """
-    result = await self.rpc("tools/call", {"name": name, "arguments": arguments})
+    result = await self.rpc("tools/call", {"name": name, "arguments": arguments}, deadline=deadline)
     if result is None:
       raise MCPError("tools/call: missing result")
     return result
