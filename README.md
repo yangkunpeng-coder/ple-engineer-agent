@@ -54,45 +54,9 @@ PLE-EngineerAgent 是一个面向 **Physical-Engineering's Last Exam（PLE）** 
 
 PLE-EngineerAgent 将任务执行、工具能力、连续性管理和交付验收组织在同一个 Harness 中。
 
-```mermaid
-flowchart TB
-    TASK["PLE Task Session<br/>任务指令 · 工作区 · 时间限制"]
-    TB["TaskBridge<br/>文件访问 · Bash · 任务 MCP"]
+![PLE-EngineerAgent 系统架构图](docs/images/architecture.svg)
 
-    subgraph HARNESS["PLE-EngineerAgent Harness"]
-        direction TB
-
-        EXEC["Execution Agent<br/>理解任务 · 制定计划 · 执行工具"]
-
-        subgraph SYSTEMS["运行时支撑系统"]
-            direction LR
-            TOOL["Tool System<br/>Registry · Discovery · Executor"]
-            MEMORY["Memory System<br/>TASK · KNOWLEDGE · STATE"]
-            CONTEXT["Context System<br/>Archive · Budget · Compression"]
-            CONTROL["Runtime Control<br/>Deadline · Permissions · Evidence"]
-        end
-
-        VERIFY["Verification Agent<br/>独立上下文 · 只读检查"]
-        REPAIR["一次修复机会<br/>根据验证反馈修复交付物"]
-    end
-
-    DELIVERABLES["工程交付物<br/>文件 · 报告 · 模型 · 检查结果"]
-    RESULT["最终结果<br/>验证状态与交付摘要"]
-
-    TASK --> EXEC
-    EXEC <--> TOOL
-    EXEC <--> MEMORY
-    EXEC <--> CONTEXT
-    CONTROL -. "预算与权限约束" .-> EXEC
-    CONTROL -. "验证与 Deadline 约束" .-> VERIFY
-    TB <--> TOOL
-    EXEC --> DELIVERABLES
-    DELIVERABLES --> VERIFY
-    VERIFY -->|"PASS / 验证完成"| RESULT
-    VERIFY -->|"FAIL 且时间允许"| REPAIR
-    REPAIR --> EXEC
-    VERIFY -->|"证据不足或预算耗尽"| RESULT
-```
+<sub>图例：实线表示数据流或调用关系；虚线表示运行时约束。SVG 为矢量图，可放大查看细节。</sub>
 
 - **Execution Agent** 负责任务理解、计划维护、工具调用和交付物生成。
 - **Tool / Memory / Context System** 分别管理工具能力、任务连续性信息和模型可见上下文。
