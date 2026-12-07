@@ -1,107 +1,295 @@
-# PLE-EngineerAgent
+<!--
+PLE-EngineerAgent README
+Keep project facts and evaluation scope aligned with the source documentation.
+-->
 
-面向 Physical-Engineering's Last Exam（PLE）的 Python Agent Harness。模型理解约束、规划步骤并解释结果，Python 工具负责输入和适用范围明确的计算与检查。Harness 在 Agent 容器内调度两者，经 TaskBridge 读取工程资料、调用任务 MCP，将交付物写入任务容器并在预算内复核。
+<div align="center">
+  <h1>PLE-EngineerAgent</h1>
+  <p><strong>面向复杂工程任务的 Agent Harness</strong></p>
+  <p>动态工具发现 · 任务级工作记忆 · 上下文预算管理 · 独立交付验证</p>
+  <p>
+    <a href="#项目概览">项目概览</a> ·
+    <a href="#系统架构">系统架构</a> ·
+    <a href="#核心设计">核心设计</a> ·
+    <a href="#快速开始">快速开始</a> ·
+    <a href="#技术文档">技术文档</a>
+  </p>
+  <p>
+    <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
+    <img src="https://img.shields.io/badge/Python%20Tools-126-2F855A" alt="126 Python tools">
+    <img src="https://img.shields.io/badge/Tool%20Retrieval-BM25L-6B46C1" alt="BM25L tool retrieval">
+    <img src="https://img.shields.io/badge/Integration-TaskBridge%20%2B%20MCP-475569" alt="TaskBridge and MCP">
+  </p>
+</div>
 
-项目以 **29 个公开开发任务**为样本，Registry 已注册 **126 个 Python 工具**，覆盖工程计算、CAD/BIM、文档与表格处理、优化排程和交付校验。 [Python 工具清单](docs/tool_catalog.md)
+---
 
-## 核心设计与工程贡献
+## 项目概览
 
-### Tool System 把工具发现、Schema 加载和执行授权连在一起
+PLE-EngineerAgent 是一个面向 **Physical-Engineering's Last Exam（PLE）** 的 Python Agent Harness，用于探索如何让 Agent 在复杂、长程、具有明确工程约束和交付要求的任务中更可靠地工作。
 
-- Python 工具按显式模块清单注册，Schema 来自函数类型注解和参数说明。Executor 校验参数并注入 TaskBridge 等运行时能力。Catalog 从 Registry 生成，可用命令检查文档与注册项是否一致。
-- 初始请求默认提供 6 个常驻工具，以及 `discover_tools`、`load_tools` 和 `update_plan`。`discover_tools` 用本地 BM25L 返回精简候选卡片。模型选定工具后，`load_tools` 把待加载的 Schema 计入下一轮完整请求。预算允许才将工具加入本任务的累计 Active Tool Set，实际调用仍要校验权限。
-- MCP 工具和 Python 工具共同注册。Harness 按协议分页获取 MCP 工具，向执行角色报告无效游标、列表不完整或单个工具注册失败，同时保留可用服务和 Python 工具。工具描述与返回结果只作为任务数据，调用权限由 Harness 控制。
+模型负责理解任务、制定计划和解释结果；Python/MCP 工具负责边界明确的工程计算、数据处理与检查；Harness 负责工具发现与授权、任务记忆、上下文管理、运行时预算，以及对最终交付物的独立验证。
 
-离线评测以 29 个任务的标题和摘要为查询，用人工标注的相关工具衡量候选排序。增强索引的 **HitRate@5 为 93.1%**，**MRR@10 为 76.6%**。 [工具系统设计](docs/tool_system_design.md) · [Tool Discovery 设计](docs/tool_discovery_design.md) · [BM25L 评测报告](docs/tool_retrieval_bm25_report.md)
+项目基于 PLE Minimal Agent 扩展，通过 TaskBridge 与任务容器交互，读取工程资料、调用任务 MCP 服务，并将交付物写入指定工作区。
 
-### Memory System 让关键工程事实能在长任务中复用
+### 项目概况
 
-- `MEMORY.md` 的 `TASK`、`KNOWLEDGE` 和 `STATE` 分别记录目标、工程事实与决策、进度与未决事项。执行角色用 `memory_read`、`memory_write`、`memory_update` 管理记忆，按规范保留关键数值、单位、适用条件和证据位置。
-- 局部更新须唯一匹配旧文本，再原子替换文件。达到 8 KiB 提示整理，超过 16 KiB 拒绝写入。原始资料留在任务文件中，记忆记录结论和出处。
-- Loop 管当前计划，Memory 保存跨步骤复用的事实，Context 归档原始消息。每次 `solve()` 使用独立目录 `runtime/tasks/<run>/`，其中的记忆与各角色历史随任务清理。 [Memory System 设计](docs/memory_system_design.md)
+| | 当前规模 / 结果 | 说明 |
+| --- | ---: | --- |
+| Python 工具 | **126** | 当前 Registry 中的 Python 工具数量 |
+| 评测样本 | **29** | 工具检索离线评测任务样本 |
+| HitRate@5 | **93.1%** | 增强索引，原始任务标题与摘要查询 |
+| MRR@10 | **76.6%** | 增强索引，原始任务标题与摘要查询 |
 
-### Context Management 压缩模型输入，保留原始记录和消息配对
+> **评测范围说明：** 后两项来自离线 BM25L 工具检索评测。相关工具标签由人工整理，实验验证的是候选检索效果，不代表 LLM 工具选择效果、端到端任务完成率或官方 PLE 成绩。详见 [BM25L 评测报告](docs/tool_retrieval_bm25_report.md)。
 
-Context 先归档原始消息，再组装本轮输入。估算计入原始任务、当前计划和实际发送的工具 Schema，用模型返回的输入 Token 用量校准。压缩保留工具调用与结果的 `tool_call_id` 配对，以及供应商要求的消息字段。
+### 核心能力
 
-| 压缩层级 | 处理方式 |
+- **动态工具发现：** 从 Python/MCP 工具集中检索候选，由主 LLM 进行语义选择，再按需加载完整 Schema。
+- **任务级工作记忆：** 将任务目标、关键工程事实、决策和进度保存在独立的 Markdown 记忆中。
+- **上下文预算管理：** 原始历史独立归档，通过截断、屏蔽和摘要分层控制模型输入。
+- **独立交付验证：** 使用新上下文和只读检查能力验证交付物，并在时间允许时进行一轮修复。
+
+## 系统架构
+
+PLE-EngineerAgent 将任务执行、工具能力、连续性管理和交付验收组织在同一个 Harness 中。
+
+```mermaid
+flowchart TB
+    TASK["PLE Task Session<br/>任务指令 · 工作区 · 时间限制"]
+    TB["TaskBridge<br/>文件访问 · Bash · 任务 MCP"]
+
+    subgraph HARNESS["PLE-EngineerAgent Harness"]
+        direction TB
+
+        EXEC["Execution Agent<br/>理解任务 · 制定计划 · 执行工具"]
+
+        subgraph SYSTEMS["运行时支撑系统"]
+            direction LR
+            TOOL["Tool System<br/>Registry · Discovery · Executor"]
+            MEMORY["Memory System<br/>TASK · KNOWLEDGE · STATE"]
+            CONTEXT["Context System<br/>Archive · Budget · Compression"]
+            CONTROL["Runtime Control<br/>Deadline · Permissions · Evidence"]
+        end
+
+        VERIFY["Verification Agent<br/>独立上下文 · 只读检查"]
+        REPAIR["一次修复机会<br/>根据验证反馈修复交付物"]
+    end
+
+    DELIVERABLES["工程交付物<br/>文件 · 报告 · 模型 · 检查结果"]
+    RESULT["最终结果<br/>验证状态与交付摘要"]
+
+    TASK --> EXEC
+    EXEC <--> TOOL
+    EXEC <--> MEMORY
+    EXEC <--> CONTEXT
+    CONTROL -. "预算与权限约束" .-> EXEC
+    CONTROL -. "验证与 Deadline 约束" .-> VERIFY
+    TB <--> TOOL
+    EXEC --> DELIVERABLES
+    DELIVERABLES --> VERIFY
+    VERIFY -->|"PASS / 验证完成"| RESULT
+    VERIFY -->|"FAIL 且时间允许"| REPAIR
+    REPAIR --> EXEC
+    VERIFY -->|"证据不足或预算耗尽"| RESULT
+```
+
+- **Execution Agent** 负责任务理解、计划维护、工具调用和交付物生成。
+- **Tool / Memory / Context System** 分别管理工具能力、任务连续性信息和模型可见上下文。
+- **Verification Agent** 使用独立上下文和受限只读工具检查实际交付物。
+- **Runtime Control** 统一约束工具权限、上下文预算、阶段 Deadline 和验证证据。
+
+## 核心设计
+
+### 1. Tool System：动态发现、按需加载与执行授权
+
+工具系统将 **工具注册、候选发现、Schema 加载和实际执行** 分开管理，避免每轮模型请求都暴露全部工具定义。
+
+**工作流程**
+
+1. **Registry：** 显式加载 Python 工具，并注册当前任务可用的 MCP 工具；完整定义保存在任务级 Registry。
+2. **Discovery：** 本地 BM25L 根据轻量检索文本返回候选工具卡片。
+3. **LLM Selection：** 主 LLM 阅读候选卡片，根据当前工程需求选择工具。
+4. **Schema Loading：** `load_tools` 校验选择，并将完整 JSON Schema 加入累计 Active Tool Set。
+5. **Execution Guard：** 普通工具调用在执行前检查 Active Tool Set，再交给既有 Executor。
+
+**设计特点**
+
+- 当前 Execution Agent 初始请求默认暴露 6 个常驻工具、2 个 Discovery 控制工具和 1 个计划控制工具。
+- 工具发现和加载使用正常 Agent Loop 交互，不引入额外模型或独立智能体。
+- Python 工具与当前任务 MCP 工具进入统一发现流程。
+- 拟加载 Schema 会计入下一轮上下文预算；预算检查不通过时，不提交 Active Tool Set 变更。
+- 未激活工具即使存在于 Registry，也不能绕过执行门禁直接调用。
+
+**离线检索结果**
+
+| 指标 | 基线索引 | 增强索引 | 变化 |
+| --- | ---: | ---: | ---: |
+| HitRate@5 | 82.8% | **93.1%** | +10.3 个百分点 |
+| MRR@10 | 62.6% | **76.6%** | +14.0 个百分点 |
+
+增强索引在工具名称和描述之外，增加模块名及 JSON Schema 中的参数名称、参数描述。以上对比使用 29 个任务标题与摘要作为查询；人工改写的 Discovery 查询属于单独的模拟实验，不是实际 LLM 输出。
+
+进一步阅读：[Tool System 设计](docs/tool_system_design.md) · [Tool Discovery 设计](docs/tool_discovery_design.md) · [Tool Retrieval 设计](docs/tool_retrieval_design.md) · [实现报告](docs/tool_discovery_implementation_report.md) · [BM25L 评测报告](docs/tool_retrieval_bm25_report.md)
+
+### 2. Memory System：面向单次任务的工作记忆
+
+Memory System 保存跨执行步骤仍有复用价值的信息，减少上下文裁剪后重复读取、重复计算和决策不一致。
+
+记忆文件采用固定的三个主章节：
+
+| 章节 | 保存内容 |
 | --- | --- |
-| **L1 截断** | 超长工具结果进入模型输入时，只保留首尾和截断标记。 |
-| **L2 屏蔽** | 旧工具结果可替换为简短的归档引用。 |
-| **L3 摘要** | 复用任务模型整理早期交互，调用时禁用工具。检查覆盖范围、历史版本和输出预算，确认缩短输入后才采用摘要。 |
+| `TASK` | 任务目标、范围、强制要求和交付标准 |
+| `KNOWLEDGE` | 工程事实、数值与单位、来源、假设、决策和失败经验 |
+| `STATE` | 当前进度、工作文件、交付物、验证状态和下一步行动 |
 
-常规请求按预算逐级压缩。供应商明确报告上下文溢出时，Loop 可在预算内进一步压缩，限次重试。原始归档供本次运行引用和复查。 [Context System 设计](docs/context_system_design.md)
+**实现机制**
 
-### Agent Loop 用交付物和检查证据决定如何收尾
+- 主 LLM 通过 `memory_read`、`memory_write` 和 `memory_update` 管理记忆。
+- 局部更新要求旧文本精确且唯一匹配，文件通过原子替换发布。
+- 记忆达到 8 KiB 时提示整理，超过 16 KiB 时拒绝写入，不自动截断。
+- 大批量原始资料和详细计算结果保留在工作文件中，记忆记录关键结论及其出处。
+- 每次 `solve()` 使用独立运行目录；当前设计不提供跨任务长期记忆。
 
-Execution Agent 和 Verification Agent 共用任务模型。执行角色先只读检查输入，再用 `update_plan` 登记有序步骤和交付物清单。清单须列出必需目录中的实际文件，更新计划时提交完整清单和新修订号。
+**与 Context System 的区别**
 
-[![Agent Loop 的任务执行、独立复核和一次修复流程](docs/images/agent-loop.svg)](docs/images/agent-loop.svg)
+| 系统 | 管理对象 | 核心职责 |
+| --- | --- | --- |
+| Memory | 工程事实、决策和任务状态 | 保存后续步骤可复用的信息 |
+| Context | 模型请求中的消息与工具定义 | 管理当前输入、预算和历史压缩 |
 
-Verifier 用独立上下文和只读工具检查交付物。证据覆盖必需路径、达到检查深度且对应当前计划版本时，Harness 才接受 `PASS`。目录列表只提供元数据，内容验收要检查对应文件。证据不足时报告无法判定。明确失败且时间允许时，执行角色最多修复一轮。
+进一步阅读：[Memory System 设计](docs/memory_system_design.md)
 
-任务、阶段与调用共享单调时钟 Deadline。Loop 为复核和收尾预留时间，每次模型请求和每个工具调用前重算剩余预算。远端调用超时且效果未确认时，记录结果未知并阻止相同调用再次派发。 [Agent Loop 设计](docs/agent_loop_design.md)
+### 3. Context System：分层压缩与上下文恢复
+
+Context System 将原始历史归档与模型当前输入视图分离。系统先保存原始消息，再根据预算构建本轮上下文；压缩只改变输入视图，不覆盖原始归档。
+
+| 层级 | 机制 | 作用 |
+| --- | --- | --- |
+| **L1 · Truncation** | 单次工具结果截断 | 超长结果保留首尾并标记中间省略部分 |
+| **L2 · Masking** | 旧观察屏蔽 | 将较早的工具结果替换为简短归档标记 |
+| **L3 · Summarization** | 历史摘要 | 在 L2 不足以满足预算时，复用当前任务模型总结较早交互 |
+
+**关键约束**
+
+- System Prompt 和原始任务指令固定保留；最新计划和显式 Memory Snapshot 完整保留并参与预算。
+- 实际发送的工具 Schema 也计入上下文预算。
+- 保留工具调用与结果的 `tool_call_id` 配对及供应商消息扩展字段。
+- 摘要提交前检查历史版本、覆盖范围和输入缩减效果；摘要并不保证语义无损。
+- 对供应商明确报告的上下文溢出，Loop 可在预算内进一步压缩并限次恢复。
+
+进一步阅读：[Context System 设计](docs/context_system_design.md)
+
+### 4. Agent Loop：执行、独立验证与有限修复
+
+Agent Loop 采用两个逻辑角色，并复用同一个任务模型：
+
+1. **Execution Agent：** 检查输入，登记结构化计划和交付物清单，执行工具并生成交付物摘要。
+2. **Verification Agent：** 使用全新上下文和独立只读工具白名单，检查实际交付物。
+3. **Repair：** 验证失败且剩余时间允许时，将具体反馈交回执行角色，最多进行一轮修复。
+4. **Final Verification：** 修复后再次进行独立验证，并返回验证状态和交付摘要。
+
+![Agent Loop：任务执行、独立复核与一次修复流程](docs/images/agent-loop.svg)
+
+**交付验收不只依赖模型自述。** Harness 会结合实际工具调用记录，检查必需路径、目录成员、文件内容检查深度和计划修订号。只有证据达到要求且不存在未解决的检查失败时，才接受 `PASS`；证据不足时报告无法判定。
+
+任务执行、验证、修复和收尾共享统一 Deadline。模型请求与工具调用前都会重新检查剩余时间；远端调用超时且执行效果未知时，Harness 阻止相同调用被重复派发。
+
+进一步阅读：[Agent Loop 设计](docs/agent_loop_design.md)
 
 ## 快速开始
 
-在 Linux 或 WSL Ubuntu 的仓库根目录，用 `uv` 创建与评测一致的 Python 3.12 环境。
+### 环境要求
 
-```bash
+- Linux 或 WSL Ubuntu
+- Python 3.12
+- [uv](https://docs.astral.sh/uv/)
+- 本地回归测试使用模拟模型响应；真实模型与 MCP 联调需要相应服务配置
+
+### 安装依赖
+
+在仓库根目录执行：
+
+~~~bash
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r requirements.txt
 uv pip install --python .venv/bin/python pytest
-```
+~~~
 
 ### 运行本地检查
 
-```bash
+~~~bash
 .venv/bin/python -B -m pytest -q -p no:cacheprovider
 .venv/bin/python -B -m tool_system.catalog --check
-```
+~~~
 
-本地回归用模拟模型响应和任务会话检查工具权限、计划与验收证据、Context 溢出恢复和 Deadline。缺少可选依赖 `ifcopenshell` 时会跳过两个原生 IFC 测试。真实模型、外部 MCP 和官方任务得分需在评测环境验证。
+本地回归测试覆盖工具权限、计划与交付验收证据、Context 溢出恢复和 Deadline。缺少可选依赖 `ifcopenshell` 时，两个原生 IFC 测试会跳过。
 
 ### 复现工具检索评测
 
-```bash
+~~~bash
 report_dir="$(mktemp -d)"
 .venv/bin/python -B scripts/evaluate_tool_retrieval.py --output "$report_dir/tool-retrieval.md"
-```
+~~~
 
-报告写入临时目录。 [评测样本](tests/fixtures/tool_retrieval_eval.json)
+报告写入临时目录。评测样本位于 [tool_retrieval_eval.json](tests/fixtures/tool_retrieval_eval.json)。
 
 ## 接入 PLE 任务环境
 
-评测端通过 WebSocket 建立任务会话，提供任务指令、工作区、时间限制和可用的 MCP 服务。交付物写到任务指定路径。评测模型、依赖安装和启动入口见 [提交配置](submission.yaml)。
+评测端通过 WebSocket 建立任务会话，并提供任务指令、工作区、时间限制和当前任务可用的 MCP 服务。Harness 通过 TaskBridge 与任务容器交互，将交付物写入指定路径。
 
-本地联调先设置环境变量，再启动 Harness。
+模型服务通过环境变量配置：
 
 | 环境变量 | 用途 |
 | --- | --- |
 | `MODEL_NAME` | 传给模型 API 的模型标识 |
 | `OPENAI_BASE_URL` | 兼容 OpenAI Chat Completions 的模型服务地址 |
 | `OPENAI_API_KEY` | 模型服务凭据 |
-| `PORT` | WebSocket 服务端口，默认为 `8765` |
-| `CONTEXT_HARD_INPUT_BUDGET` | 可选。填写扣除输出和推理预留后的已知输入 Token 硬上限 |
+| `PORT` | WebSocket 服务端口，默认 `8765` |
+| `CONTEXT_HARD_INPUT_BUDGET` | 可选；已扣除输出和推理预留后的输入 Token 硬上限 |
 
-```bash
+启动 Harness：
+
+~~~bash
 .venv/bin/python serve.py
-```
+~~~
 
-服务启动后等待评测任务。TaskBridge 在任务容器中用 Linux Bash、系统工具和 `/proc/self/fd` 执行只读检查。
+服务启动后等待评测任务。评测模型、依赖安装和服务入口以 [submission.yaml](submission.yaml) 为准。
 
-## 源码导航
+## 项目结构
 
-| 路径 | 职责 |
+~~~text
+ple-engineer-agent/
+├── serve.py                  # Agent 运行入口与 Loop 调度
+├── taskbridge.py             # PLE 任务通信协议
+├── agent_control.py          # 计划与交付物清单
+├── verification.py           # 只读检查与交付验收
+├── runtime_deadline.py       # 统一 Deadline 管理
+├── tool_system/              # 工具类型、Registry、Discovery 与 Executor
+├── tools/                    # 内置工具、记忆工具与工程工具
+├── memory_system/            # 任务级工作记忆
+├── context_system/           # 原始历史、预算与上下文压缩
+├── tests/                    # 单元、集成和检索评测测试
+└── docs/                     # 架构设计、评测报告与工具目录
+~~~
+
+## 技术文档
+
+| 文档 | 内容 |
 | --- | --- |
-| [`serve.py`](serve.py) · [`agent_control.py`](agent_control.py) | 运行入口、角色调度、计划与交付物清单 |
-| [`taskbridge.py`](taskbridge.py) · [`verification.py`](verification.py) · [`runtime_deadline.py`](runtime_deadline.py) | 评测协议、只读检查、验收证据与时间预算 |
-| [`tool_system/`](tool_system/) · [`tools/`](tools/) | 工具注册、检索、执行与工程工具实现 |
-| [`memory_system/`](memory_system/) · [`context_system/`](context_system/) | 任务记忆、原始归档、消息组装和预算控制 |
-| [`tests/`](tests/) · [`docs/`](docs/) | 单元及集成测试、架构设计和工具 Catalog |
+| [Tool System](docs/tool_system_design.md) | 工具定义、注册、Schema、执行与 MCP 接入 |
+| [Tool Discovery](docs/tool_discovery_design.md) | BM25L 候选检索、LLM 选择、按需加载与执行门禁 |
+| [Tool Retrieval](docs/tool_retrieval_design.md) | 检索文本构造与 BM25L 检索设计 |
+| [Tool Discovery Implementation Report](docs/tool_discovery_implementation_report.md) | Discovery 实现与集成记录 |
+| [BM25L Retrieval Evaluation](docs/tool_retrieval_bm25_report.md) | 离线检索指标、逐任务结果与实验限制 |
+| [Memory System](docs/memory_system_design.md) | 记忆格式、存储接口和工具契约 |
+| [Context System](docs/context_system_design.md) | 历史归档、预算管理和 L1/L2/L3 压缩 |
+| [Agent Loop](docs/agent_loop_design.md) | 执行、验证、修复、权限和 Deadline |
+| [Python Tool Catalog](docs/tool_catalog.md) | 自动生成的 Python 工具清单 |
 
 开发与维护约定见 [AGENTS.md](AGENTS.md)。
 
-## 第三方来源
+## 第三方来源与许可
 
-本项目基于 PLE Minimal Agent 扩展，基线文件保留原版权声明。BM25L 适配自 deepset Haystack，归属和授权见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 和 [Apache License 2.0](LICENSES/Apache-2.0.txt)。
+本项目基于 PLE Minimal Agent 扩展，基线文件保留原版权声明。BM25L 适配自 deepset Haystack。第三方归属和授权信息见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 [Apache License 2.0](LICENSES/Apache-2.0.txt)。
