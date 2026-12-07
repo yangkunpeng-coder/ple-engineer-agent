@@ -1,0 +1,276 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1198" viewBox="0 0 1600 1198" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="architecture-title architecture-description" xml:lang="zh-CN">
+  <title id="architecture-title">PLE-EngineerAgent 系统架构</title>
+  <desc id="architecture-description">PLE 通过 TaskBridge WebSocket 提供任务会话、工作区、预算和当前任务的 MCP 服务。Harness 以同一任务模型运行执行和复核两个角色。执行角色登记计划，从 Registry 发现候选工具，再由模型选择并在预算准入后加载完整 Schema。执行调用受 Active Tool Set 门禁约束，复核使用独立的只读名单和每轮新建的 Context。Context 归档原始历史并组装模型输入，Memory 保存本次任务内可复用的工程信息。共享执行器将本地计算与任务容器访问分别路由。Harness 检查交付物和证据后报告结果，在预算允许时最多修复并复核一轮。</desc>
+  <defs>
+    <marker id="arrow-65798e" markerWidth="9" markerHeight="9" refX="8.5" refY="5" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M 0 0.6 L 9 5 L 0 9.4 Z" fill="#65798E" />
+    </marker>
+    <marker id="arrow-3d6899" markerWidth="9" markerHeight="9" refX="8.5" refY="5" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M 0 0.6 L 9 5 L 0 9.4 Z" fill="#3D6899" />
+    </marker>
+    <marker id="arrow-a4642c" markerWidth="9" markerHeight="9" refX="8.5" refY="5" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M 0 0.6 L 9 5 L 0 9.4 Z" fill="#A4642C" />
+    </marker>
+    <marker id="arrow-187568" markerWidth="9" markerHeight="9" refX="8.5" refY="5" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M 0 0.6 L 9 5 L 0 9.4 Z" fill="#187568" />
+    </marker>
+    <marker id="arrow-7157a8" markerWidth="9" markerHeight="9" refX="8.5" refY="5" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M 0 0.6 L 9 5 L 0 9.4 Z" fill="#7157A8" />
+    </marker>
+    <marker id="arrow-3d6899-small" markerWidth="7" markerHeight="7" refX="8.5" refY="5" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M 0 0.6 L 9 5 L 0 9.4 Z" fill="#3D6899" />
+    </marker>
+    <marker id="arrow-7157a8-small" markerWidth="7" markerHeight="7" refX="8.5" refY="5" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M 0 0.6 L 9 5 L 0 9.4 Z" fill="#7157A8" />
+    </marker>
+    <marker id="arrow-65798e-small" markerWidth="7" markerHeight="7" refX="8.5" refY="5" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M 0 0.6 L 9 5 L 0 9.4 Z" fill="#65798E" />
+    </marker>
+    <marker id="arrow-187568-small" markerWidth="7" markerHeight="7" refX="8.5" refY="5" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M 0 0.6 L 9 5 L 0 9.4 Z" fill="#187568" />
+    </marker>
+    <marker id="arrow-a4642c-small" markerWidth="7" markerHeight="7" refX="8.5" refY="5" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M 0 0.6 L 9 5 L 0 9.4 Z" fill="#A4642C" />
+    </marker>
+  </defs>
+  <rect width="1600" height="1198" fill="#FFFFFF" />
+  <!-- Deployment boundaries, modules, and editable node geometry. -->
+  <g id="modules">
+    <rect id="environment" fill="#F1F5F8" stroke="#D1DBE5" stroke-width="1.25" x="44" y="24" width="1100" height="110" rx="17" />
+    <rect id="task-instruction" fill="#FFFFFF" stroke="#D1DBE5" stroke-width="1.25" x="64" y="76" width="223" height="41" rx="8" />
+    <rect id="task-workspace" fill="#FFFFFF" stroke="#D1DBE5" stroke-width="1.25" x="301" y="76" width="181" height="41" rx="8" />
+    <rect id="task-deadline" fill="#FFFFFF" stroke="#D1DBE5" stroke-width="1.25" x="496" y="76" width="286" height="41" rx="8" />
+    <ellipse id="task-deadline-icon-face" fill="none" stroke="#54677B" stroke-width="1.5" cx="518.5" cy="96.5" rx="8.5" ry="8.5" />
+    <rect id="task-mcp-servers" fill="#FFFFFF" stroke="#D1DBE5" stroke-width="1.25" x="796" y="76" width="328" height="41" rx="8" />
+    <rect id="task-mcp-servers-icon-service" fill="none" stroke="#54677B" stroke-width="1.5" x="816" y="88" width="5" height="5" rx="1" />
+    <rect id="task-mcp-servers-icon-left" fill="none" stroke="#54677B" stroke-width="1.5" x="810" y="100" width="5" height="5" rx="1" />
+    <rect id="task-mcp-servers-icon-right" fill="none" stroke="#54677B" stroke-width="1.5" x="822" y="100" width="5" height="5" rx="1" />
+    <rect id="task-model" fill="#EDF4FC" stroke="#C5D7EC" stroke-width="1.25" x="1172" y="24" width="384" height="110" rx="17" />
+    <rect id="model-icon-bg" fill="#FFFFFF" stroke="#C5D7EC" stroke-width="1.5" x="1193" y="49" width="37" height="37" rx="10" />
+    <rect id="model-icon-inner" fill="none" stroke="#335D87" stroke-width="1.5" x="1203" y="59" width="17" height="17" rx="3" />
+    <rect id="harness" fill="#F4F7FC" stroke="#C1D1E4" stroke-width="1.25" x="44" y="176" width="1512" height="834" rx="19" />
+    <rect id="execution" fill="#173357" stroke="#10294C" stroke-width="1.25" x="72" y="278" width="463" height="164" rx="13" />
+    <rect id="runtime-control" fill="#FFF5E9" stroke="#E8C8A5" stroke-width="1.25" x="625" y="278" width="350" height="164" rx="13" />
+    <rect id="verification" fill="#EBF7F3" stroke="#ADDBD0" stroke-width="1.25" x="1065" y="278" width="463" height="164" rx="13" />
+    <rect id="tool-system" fill="#FFFFFF" stroke="#C5D7EC" stroke-width="1.25" x="72" y="502" width="1000" height="377" rx="14" />
+    <rect id="registry" fill="#EDF4FC" stroke="#C5D7EC" stroke-width="1.25" x="98" y="553" width="203" height="74" rx="9" />
+    <rect id="bm25l" fill="#EDF4FC" stroke="#C5D7EC" stroke-width="1.25" x="344" y="553" width="203" height="74" rx="9" />
+    <rect id="candidate-cards" fill="#EDF4FC" stroke="#C5D7EC" stroke-width="1.25" x="590" y="553" width="203" height="74" rx="9" />
+    <rect id="semantic-selection" fill="#EDF4FC" stroke="#C5D7EC" stroke-width="1.25" x="836" y="553" width="210" height="74" rx="9" />
+    <rect id="execution-calls" fill="#F9FBFD" stroke="#D1DBE5" stroke-width="1.25" x="98" y="655" width="203" height="73" rx="9" />
+    <rect id="execution-guard" fill="#F9FBFD" stroke="#D1DBE5" stroke-width="1.25" x="344" y="655" width="203" height="73" rx="9" />
+    <rect id="active-tool-set" fill="#EDF4FC" stroke="#C5D7EC" stroke-width="1.25" x="590" y="655" width="203" height="73" rx="9" />
+    <rect id="schema-loading" fill="#EDF4FC" stroke="#C5D7EC" stroke-width="1.25" x="836" y="655" width="210" height="73" rx="9" />
+    <rect id="local-python" fill="#F1F5F8" stroke="#D1DBE5" stroke-width="1.25" x="98" y="755" width="203" height="63" rx="9" />
+    <rect id="executor" fill="#E3EEF9" stroke="#AFC7E2" stroke-width="1.25" x="344" y="755" width="203" height="63" rx="9" />
+    <rect id="readonly-allowlist" fill="#EBF7F3" stroke="#ADDBD0" stroke-width="1.25" x="806" y="755" width="240" height="63" rx="9" />
+    <rect id="context-system" fill="#F6F3FC" stroke="#D7CBED" stroke-width="1.25" x="1114" y="502" width="414" height="210" rx="14" />
+    <rect id="l1" fill="#FFFFFF" stroke="#D7CBED" stroke-width="1.25" x="1129" y="639" width="119" height="33" rx="7" />
+    <rect id="l2" fill="#FFFFFF" stroke="#D7CBED" stroke-width="1.25" x="1255" y="639" width="99" height="33" rx="7" />
+    <rect id="l3" fill="#FFFFFF" stroke="#D7CBED" stroke-width="1.25" x="1361" y="639" width="151" height="33" rx="7" />
+    <rect id="memory-system" fill="#F6F3FC" stroke="#D7CBED" stroke-width="1.25" x="1114" y="752" width="414" height="190" rx="14" />
+    <rect id="taskbridge" fill="#F1F5F8" stroke="#D1DBE5" stroke-width="1.25" x="72" y="922" width="1000" height="73" rx="13" />
+    <rect id="deliverables" fill="#EBF7F3" stroke="#ADDBD0" stroke-width="1.25" x="44" y="1032" width="530" height="142" rx="15" />
+    <rect id="engineering-files" fill="#FFFFFF" stroke="#ADDBD0" stroke-width="1.25" x="66" y="1116" width="188" height="36" rx="8" />
+    <rect id="reports" fill="#FFFFFF" stroke="#ADDBD0" stroke-width="1.25" x="266" y="1116" width="121" height="36" rx="8" />
+    <rect id="models" fill="#FFFFFF" stroke="#ADDBD0" stroke-width="1.25" x="399" y="1116" width="153" height="36" rx="8" />
+    <rect id="verification-results" fill="#EBF7F3" stroke="#ADDBD0" stroke-width="1.25" x="602" y="1032" width="954" height="142" rx="15" />
+    <rect id="pass" fill="#DAEEE7" stroke="#C0E0D5" stroke-width="1.25" x="624" y="1075" width="105" height="26" rx="6" />
+    <rect id="final-result" fill="#FFFFFF" stroke="#ADDBD0" stroke-width="1.25" x="768" y="1075" width="146" height="26" rx="6" />
+    <rect id="fail" fill="#FFF5E9" stroke="#E8C8A5" stroke-width="1.25" x="624" y="1107" width="105" height="26" rx="6" />
+    <rect id="repair" fill="#FFF5E9" stroke="#E8C8A5" stroke-width="1.25" x="768" y="1107" width="177" height="26" rx="6" />
+    <rect id="final-verification" fill="#FFFFFF" stroke="#ADDBD0" stroke-width="1.25" x="984" y="1107" width="165" height="26" rx="6" />
+    <rect id="uncertain" fill="#EFF3F8" stroke="#D1DBE5" stroke-width="1.25" x="624" y="1139" width="105" height="26" rx="6" />
+    <rect id="report-uncertainty" fill="#EFF3F8" stroke="#D1DBE5" stroke-width="1.25" x="768" y="1139" width="184" height="26" rx="6" />
+  </g>
+  <g id="details" stroke-linecap="round" stroke-linejoin="round">
+    <path id="task-instruction-icon-outline" d="M 80 88 L 88 88 L 93 93 L 93 105 L 80 105 L 80 88" fill="none" stroke="#54677B" stroke-width="1.5" />
+    <path id="task-instruction-icon-fold" d="M 88 88 L 88 93 L 93 93" fill="none" stroke="#54677B" stroke-width="1.5" />
+    <path id="task-instruction-icon-row1" d="M 83 97 L 90 97" fill="none" stroke="#54677B" stroke-width="1.5" />
+    <path id="task-instruction-icon-row2" d="M 83 101 L 90 101" fill="none" stroke="#54677B" stroke-width="1.5" />
+    <path id="task-workspace-icon-outline" d="M 315 92 L 315 90 L 321 90 L 323 92 L 332 92 L 332 103 L 315 103 L 315 92" fill="none" stroke="#54677B" stroke-width="1.5" />
+    <path id="task-workspace-icon-row" d="M 315 95 L 332 95" fill="none" stroke="#54677B" stroke-width="1.5" />
+    <path id="task-deadline-icon-arms" d="M 518.5 91.5 L 518.5 96.5 L 522 98.5" fill="none" stroke="#54677B" stroke-width="1.5" />
+    <path id="task-mcp-servers-icon-connections" d="M 812.5 100 L 812.5 96.5 L 824.5 96.5 L 824.5 100" fill="none" stroke="#54677B" stroke-width="1.5" />
+    <path id="task-mcp-servers-icon-connection-up" d="M 818.5 96.5 L 818.5 93" fill="none" stroke="#54677B" stroke-width="1.5" />
+    <path id="model-pin-top-5" d="M 1208 59 L 1208 55" fill="none" stroke="#335D87" stroke-width="1.5" />
+    <path id="model-pin-bottom-5" d="M 1208 76 L 1208 80" fill="none" stroke="#335D87" stroke-width="1.5" />
+    <path id="model-pin-left-5" d="M 1203 64 L 1199 64" fill="none" stroke="#335D87" stroke-width="1.5" />
+    <path id="model-pin-right-5" d="M 1220 64 L 1224 64" fill="none" stroke="#335D87" stroke-width="1.5" />
+    <path id="model-pin-top-12" d="M 1215 59 L 1215 55" fill="none" stroke="#335D87" stroke-width="1.5" />
+    <path id="model-pin-bottom-12" d="M 1215 76 L 1215 80" fill="none" stroke="#335D87" stroke-width="1.5" />
+    <path id="model-pin-left-12" d="M 1203 71 L 1199 71" fill="none" stroke="#335D87" stroke-width="1.5" />
+    <path id="model-pin-right-12" d="M 1220 71 L 1224 71" fill="none" stroke="#335D87" stroke-width="1.5" />
+    <path id="legend-data-line" d="M 1016 210 L 1050 210" fill="none" stroke="#65798E" stroke-width="2" marker-end="url(#arrow-65798e-small)" />
+    <path id="legend-control-line" d="M 1184 210 L 1218 210" fill="none" stroke="#A4642C" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-a4642c-small)" />
+    <path id="execution-rule" d="M 94 394 L 513 394" fill="none" stroke="#547194" stroke-width="1" />
+    <path id="verification-rule" d="M 1087 394 L 1506 394" fill="none" stroke="#ADDBD0" stroke-width="1" />
+    <path id="memory-rule" d="M 1134 898 L 1508 898" fill="none" stroke="#D7CBED" stroke-width="1" />
+    <path id="bridge-separator-1" d="M 367 938 L 367 979" fill="none" stroke="#D1DBE5" stroke-width="1.2" />
+    <path id="bridge-separator-2" d="M 722 938 L 722 979" fill="none" stroke="#D1DBE5" stroke-width="1.2" />
+  </g>
+  <!-- Solid paths carry data or calls. Dashed paths show runtime constraints. -->
+  <g id="connections" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path id="ple-session" data-source="environment" data-target="taskbridge" d="M 180 134 L 180 158 L 18 158 L 18 959 L 72 959" stroke="#65798E" stroke-width="2.05" marker-start="url(#arrow-65798e)" marker-end="url(#arrow-65798e)" />
+    <path id="shared-model-api" data-source="task-model" data-target="model-junction" d="M 1395 134 L 1395 250" stroke="#3D6899" stroke-width="2.2" marker-start="url(#arrow-3d6899)" />
+    <path id="execution-model" data-source="model-junction" data-target="execution" d="M 1395 250 L 310 250 L 310 278" stroke="#3D6899" stroke-width="2.2" marker-end="url(#arrow-3d6899)" />
+    <path id="verification-model" data-source="model-junction" data-target="verification" d="M 1395 250 L 1395 278" stroke="#3D6899" stroke-width="2.2" marker-end="url(#arrow-3d6899)" />
+    <path id="execution-constraints" data-source="runtime-control" data-target="execution" d="M 625 350 L 535 350" stroke="#A4642C" stroke-width="2.05" stroke-dasharray="5 4" marker-end="url(#arrow-a4642c)" />
+    <path id="plan-update" data-source="execution" data-target="runtime-control" d="M 535 409 L 625 409" stroke="#3D6899" stroke-width="2.05" marker-end="url(#arrow-3d6899)" />
+    <path id="verification-input" data-source="runtime-control" data-target="verification" d="M 975 331 L 1065 331" stroke="#187568" stroke-width="2.05" marker-end="url(#arrow-187568)" />
+    <path id="verification-constraints" data-source="runtime-control" data-target="verification" d="M 975 376 L 1065 376" stroke="#A4642C" stroke-width="2.05" stroke-dasharray="5 4" marker-end="url(#arrow-a4642c)" />
+    <path id="evidence" data-source="verification" data-target="runtime-control" d="M 1065 420 L 975 420" stroke="#187568" stroke-width="2.05" marker-end="url(#arrow-187568)" />
+    <path id="disclose-and-call" data-source="execution" data-target="tool-system" d="M 220 442 L 220 502" stroke="#3D6899" stroke-width="2.05" marker-start="url(#arrow-3d6899)" marker-end="url(#arrow-3d6899)" />
+    <path id="execution-context" data-source="execution" data-target="context-system" d="M 507 442 L 507 480 L 1208 480 L 1208 502" stroke="#7157A8" stroke-width="2.05" marker-start="url(#arrow-7157a8)" marker-end="url(#arrow-7157a8)" />
+    <path id="verification-context" data-source="verification" data-target="context-system" d="M 1295 442 L 1295 502" stroke="#7157A8" stroke-width="2.05" marker-start="url(#arrow-7157a8)" marker-end="url(#arrow-7157a8)" />
+    <path id="verification-calls" data-source="verification" data-target="readonly-allowlist" d="M 1474 442 L 1474 477 L 1542 477 L 1542 736 L 1085 736 L 1085 786 L 1046 786" stroke="#187568" stroke-width="2.05" marker-start="url(#arrow-187568)" marker-end="url(#arrow-187568)" />
+    <path id="verification-verdict" data-source="verification" data-target="verification-results" d="M 1528 410 L 1580 410 L 1580 1056 L 1556 1056" stroke="#187568" stroke-width="2.05" marker-end="url(#arrow-187568)" />
+    <path id="registry-index" data-source="registry" data-target="bm25l" d="M 301 592 L 344 592" stroke="#3D6899" stroke-width="1.75" marker-end="url(#arrow-3d6899-small)" />
+    <path id="retrieve-cards" data-source="bm25l" data-target="candidate-cards" d="M 547 592 L 590 592" stroke="#3D6899" stroke-width="1.75" marker-end="url(#arrow-3d6899-small)" />
+    <path id="present-cards" data-source="candidate-cards" data-target="semantic-selection" d="M 793 592 L 836 592" stroke="#3D6899" stroke-width="1.75" marker-end="url(#arrow-3d6899-small)" />
+    <path id="load-selection" data-source="semantic-selection" data-target="schema-loading" d="M 939 627 L 939 655" stroke="#3D6899" stroke-width="1.75" marker-end="url(#arrow-3d6899-small)" />
+    <path id="context-budget-admission" data-source="context-system" data-target="schema-loading" d="M 1114 693 L 1046 693" stroke="#7157A8" stroke-width="1.75" stroke-dasharray="5 4" marker-end="url(#arrow-7157a8-small)" />
+    <path id="expose-schemas" data-source="schema-loading" data-target="active-tool-set" d="M 836 695 L 793 695" stroke="#3D6899" stroke-width="1.75" marker-end="url(#arrow-3d6899-small)" />
+    <path id="active-gate" data-source="active-tool-set" data-target="execution-guard" d="M 590 695 L 547 695" stroke="#3D6899" stroke-width="1.75" stroke-dasharray="5 4" marker-end="url(#arrow-3d6899-small)" />
+    <path id="ordinary-call" data-source="execution-calls" data-target="execution-guard" d="M 301 695 L 344 695" stroke="#3D6899" stroke-width="1.75" marker-end="url(#arrow-3d6899-small)" />
+    <path id="authorized-execution" data-source="execution-guard" data-target="executor" d="M 445 728 L 445 755" stroke="#3D6899" stroke-width="1.75" marker-end="url(#arrow-3d6899-small)" />
+    <path id="scoped-execution" data-source="readonly-allowlist" data-target="executor" d="M 806 786 L 547 786" stroke="#187568" stroke-width="2.05" marker-start="url(#arrow-187568)" marker-end="url(#arrow-187568)" />
+    <path id="local-compute" data-source="executor" data-target="local-python" d="M 344 789 L 301 789" stroke="#3D6899" stroke-width="1.75" marker-start="url(#arrow-3d6899-small)" marker-end="url(#arrow-3d6899-small)" />
+    <path id="memory-access" data-source="executor" data-target="memory-system" d="M 518 818 L 518 851 L 1114 851" stroke="#7157A8" stroke-width="2.05" marker-start="url(#arrow-7157a8)" marker-end="url(#arrow-7157a8)" />
+    <path id="task-container-calls" data-source="executor" data-target="taskbridge" d="M 393 818 L 393 922" stroke="#65798E" stroke-width="2.05" marker-start="url(#arrow-65798e)" marker-end="url(#arrow-65798e)" />
+    <path id="mcp-definitions" data-source="taskbridge" data-target="registry" d="M 247 922 L 247 903 L 84 903 L 84 588 L 98 588" stroke="#65798E" stroke-width="1.75" marker-end="url(#arrow-65798e-small)" />
+    <path id="workspace-deliverables" data-source="taskbridge" data-target="deliverables" d="M 260 995 L 260 1032" stroke="#187568" stroke-width="2.05" marker-start="url(#arrow-187568)" marker-end="url(#arrow-187568)" />
+    <path id="pass-summary" data-source="pass" data-target="final-result" d="M 729 1088 L 768 1088" stroke="#187568" stroke-width="1.75" marker-end="url(#arrow-187568-small)" />
+    <path id="fail-repair" data-source="fail" data-target="repair" d="M 729 1120 L 768 1120" stroke="#A4642C" stroke-width="1.75" marker-end="url(#arrow-a4642c-small)" />
+    <path id="repair-recheck" data-source="repair" data-target="final-verification" d="M 945 1120 L 984 1120" stroke="#A4642C" stroke-width="1.75" marker-end="url(#arrow-a4642c-small)" />
+    <path id="uncertain-summary" data-source="uncertain" data-target="report-uncertainty" d="M 729 1152 L 768 1152" stroke="#187568" stroke-width="1.75" marker-end="url(#arrow-187568-small)" />
+    <path id="execution-summary" data-source="execution" data-target="runtime-control" d="M 535 310 L 625 310" stroke="#3D6899" stroke-width="2.05" marker-end="url(#arrow-3d6899)" />
+  </g>
+  <ellipse id="model-junction" fill="#3D6899" stroke="none" stroke-width="1.5" cx="1395" cy="250" rx="3.5" ry="3.5" />
+  <g id="text" font-family="Inter, 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif">
+    <text id="label-1" data-owner="environment" x="66" y="60" text-anchor="start" font-size="26" font-weight="700" fill="#17283E">PLE External Task Environment</text>
+    <text id="label-2" data-owner="task-instruction" x="106" y="102" text-anchor="start" font-size="19" font-weight="600" fill="#17283E">Task Instruction</text>
+    <text id="label-3" data-owner="task-workspace" x="343" y="102" text-anchor="start" font-size="19" font-weight="600" fill="#17283E">Workspace</text>
+    <text id="label-4" data-owner="task-deadline" x="538" y="102" text-anchor="start" font-size="19" font-weight="600" fill="#17283E">Deadline / Time Budget</text>
+    <text id="label-5" data-owner="task-mcp-servers" x="838" y="102" text-anchor="start" font-size="19" font-weight="600" fill="#17283E">Current Task MCP Servers</text>
+    <text id="label-6" data-owner="task-model" x="1243" y="65" text-anchor="start" font-size="27" font-weight="700" fill="#173357">Shared Task Model</text>
+    <text id="label-7" data-owner="task-model" x="1243" y="100" text-anchor="start" font-size="18" font-weight="500" fill="#335D87">MODEL_NAME · 同一 API 客户端</text>
+    <text id="label-8" data-owner="harness" x="72" y="220" text-anchor="start" font-size="36" font-weight="750" fill="#173357">PLE-EngineerAgent Harness</text>
+    <text id="label-9" data-owner="harness" x="610" y="216" text-anchor="start" font-size="18" font-weight="650" fill="#42566F">Agent Container</text>
+    <text id="label-10" data-owner="harness" x="760" y="216" text-anchor="start" font-size="17" font-weight="500" fill="#335D87" font-family="'Cascadia Mono', Consolas, 'Liberation Mono', monospace">solve(session)</text>
+    <text id="label-11" data-owner="harness" x="1060" y="216" text-anchor="start" font-size="17" font-weight="600" fill="#42566F">数据流</text>
+    <text id="label-12" data-owner="harness" x="1228" y="216" text-anchor="start" font-size="17" font-weight="600" fill="#42566F">约束</text>
+    <text id="label-13" data-owner="execution" x="94" y="318" text-anchor="start" font-size="31" font-weight="730" fill="#FFFFFF">Execution Agent</text>
+    <text id="label-14" data-owner="execution" x="94" y="350" text-anchor="start" font-size="21" font-weight="500" fill="#E6EFFC">理解任务 · 规划 · 调用工具</text>
+    <text id="label-15" data-owner="execution" x="94" y="380" text-anchor="start" font-size="21" font-weight="500" fill="#E6EFFC">生成工程交付物 · 汇总执行结果</text>
+    <text id="label-16" data-owner="execution" x="94" y="421" text-anchor="start" font-size="19" font-weight="650" fill="#FFFFFF" font-family="'Cascadia Mono', Consolas, 'Liberation Mono', monospace">update_plan</text>
+    <text id="label-17" data-owner="execution" x="237" y="421" text-anchor="start" font-size="18" font-weight="500" fill="#B9D0EE">维护结构化计划与清单</text>
+    <text id="label-18" data-owner="runtime-control" x="646" y="315" text-anchor="start" font-size="26" font-weight="730" fill="#784719">Runtime Control</text>
+    <text id="label-19" data-owner="runtime-control" x="646" y="344" text-anchor="start" font-size="19" font-weight="650" fill="#17283E">Deadline Management</text>
+    <text id="label-20" data-owner="runtime-control" x="876" y="344" text-anchor="start" font-size="17" font-weight="500" fill="#784719">阶段 / 调用</text>
+    <text id="label-21" data-owner="runtime-control" x="646" y="369" text-anchor="start" font-size="19" font-weight="650" fill="#17283E">Tool Permission Control</text>
+    <text id="label-22" data-owner="runtime-control" x="646" y="394" text-anchor="start" font-size="18.5" font-weight="650" fill="#17283E">PlanState · Deliverable Manifest</text>
+    <text id="label-23" data-owner="runtime-control" x="646" y="419" text-anchor="start" font-size="18" font-weight="650" fill="#17283E">Verification Evidence · 逐文件</text>
+    <text id="label-24" data-owner="verification" x="1087" y="318" text-anchor="start" font-size="31" font-weight="730" fill="#13645A">Verification Agent</text>
+    <text id="label-25" data-owner="verification" x="1087" y="350" text-anchor="start" font-size="21" font-weight="550" fill="#17283E">独立复核 · 只读检查 · 证据核验</text>
+    <text id="label-26" data-owner="verification" x="1087" y="380" text-anchor="start" font-size="21" font-weight="550" fill="#13645A">每轮全新 Context</text>
+    <text id="label-27" data-owner="verification" x="1087" y="421" text-anchor="start" font-size="18.5" font-weight="550" fill="#13645A">原始任务 · 最新计划 · 执行摘要</text>
+    <text id="label-28" data-owner="tool-system" x="96" y="536" text-anchor="start" font-size="27" font-weight="730" fill="#173357">Tool System</text>
+    <text id="label-29" data-owner="tool-system" x="1046" y="534" text-anchor="end" font-size="17" font-weight="550" fill="#335D87">发现与加载采用独立控制调用</text>
+    <text id="label-30" data-owner="registry" x="199.5" y="575" text-anchor="middle" font-size="20" font-weight="700" fill="#17283E">Tool Registry</text>
+    <text id="label-31" data-owner="registry" x="199.5" y="598" text-anchor="middle" font-size="17" font-weight="400" fill="#42566F">Python + 当前任务 MCP</text>
+    <text id="label-32" data-owner="registry" x="199.5" y="618" text-anchor="middle" font-size="17" font-weight="400" fill="#42566F">保存完整工具定义</text>
+    <text id="label-33" data-owner="bm25l" x="445.5" y="584.5" text-anchor="middle" font-size="20" font-weight="700" fill="#17283E">BM25L Discovery</text>
+    <text id="label-34" data-owner="bm25l" x="445.5" y="605.5" text-anchor="middle" font-size="17" font-weight="400" fill="#42566F" font-family="'Cascadia Mono', Consolas, 'Liberation Mono', monospace">discover_tools</text>
+    <text id="label-35" data-owner="candidate-cards" x="691.5" y="584.5" text-anchor="middle" font-size="18" font-weight="700" fill="#17283E">Candidate Tool Cards</text>
+    <text id="label-36" data-owner="candidate-cards" x="691.5" y="605.5" text-anchor="middle" font-size="17" font-weight="400" fill="#42566F">轻量描述与参数摘要</text>
+    <text id="label-37" data-owner="semantic-selection" x="941" y="584.5" text-anchor="middle" font-size="20" font-weight="700" fill="#17283E">LLM Selection</text>
+    <text id="label-38" data-owner="semantic-selection" x="941" y="605.5" text-anchor="middle" font-size="17" font-weight="400" fill="#42566F">执行角色完成语义选择</text>
+    <text id="label-39" data-owner="execution-calls" x="199.5" y="686" text-anchor="middle" font-size="19" font-weight="700" fill="#17283E">Execution Tool Calls</text>
+    <text id="label-40" data-owner="execution-calls" x="199.5" y="707" text-anchor="middle" font-size="17" font-weight="400" fill="#42566F">模型发起普通调用</text>
+    <text id="label-41" data-owner="execution-guard" x="445.5" y="686" text-anchor="middle" font-size="20" font-weight="700" fill="#17283E">Execution Guard</text>
+    <text id="label-42" data-owner="execution-guard" x="445.5" y="707" text-anchor="middle" font-size="17" font-weight="400" fill="#42566F">检查工具是否已激活</text>
+    <text id="label-43" data-owner="active-tool-set" x="691.5" y="677" text-anchor="middle" font-size="19" font-weight="700" fill="#17283E">Cumulative Active</text>
+    <text id="label-44" data-owner="active-tool-set" x="691.5" y="698" text-anchor="middle" font-size="19" font-weight="700" fill="#17283E">Tool Set</text>
+    <text id="label-45" data-owner="active-tool-set" x="691.5" y="719" text-anchor="middle" font-size="17" font-weight="400" fill="#42566F">常驻与已加载工具</text>
+    <text id="label-46" data-owner="schema-loading" x="941" y="686" text-anchor="middle" font-size="20" font-weight="700" fill="#17283E">Schema Loading</text>
+    <text id="label-47" data-owner="schema-loading" x="941" y="707" text-anchor="middle" font-size="17" font-weight="400" fill="#42566F">载入完整 Schema</text>
+    <text id="label-48" data-owner="local-python" x="199.5" y="781" text-anchor="middle" font-size="20" font-weight="700" fill="#17283E">Local Python Tools</text>
+    <text id="label-49" data-owner="local-python" x="199.5" y="802" text-anchor="middle" font-size="17" font-weight="400" fill="#42566F">确定性工程计算</text>
+    <text id="label-50" data-owner="executor" x="445.5" y="781" text-anchor="middle" font-size="22" font-weight="700" fill="#173357">Tool Executor</text>
+    <text id="label-51" data-owner="executor" x="445.5" y="804" text-anchor="middle" font-size="17" font-weight="400" fill="#42566F">校验参数 · 执行工具</text>
+    <text id="label-52" data-owner="readonly-allowlist" x="926" y="781" text-anchor="middle" font-size="20" font-weight="700" fill="#13645A">Read-only Allowlist</text>
+    <text id="label-53" data-owner="readonly-allowlist" x="926" y="802" text-anchor="middle" font-size="17" font-weight="400" fill="#42566F">独立从 Registry 筛选</text>
+    <text id="label-54" data-owner="context-system" x="1134" y="537" text-anchor="start" font-size="26" font-weight="730" fill="#54418C">Context System</text>
+    <text id="label-55" data-owner="context-system" x="1134" y="567" text-anchor="start" font-size="18.5" font-weight="550" fill="#4E3F74">HistoryStore · 原始历史独立归档</text>
+    <text id="label-56" data-owner="context-system" x="1134" y="597" text-anchor="start" font-size="20" font-weight="700" fill="#17283E">Token Budget Management</text>
+    <text id="label-57" data-owner="context-system" x="1134" y="622" text-anchor="start" font-size="17.5" font-weight="400" fill="#4E3F74">按预算构建当前输入，计入工具 Schema</text>
+    <text id="label-58" data-owner="l1" x="1188.5" y="661" text-anchor="middle" font-size="16" font-weight="650" fill="#54418C">L1 Truncation</text>
+    <text id="label-59" data-owner="l2" x="1304.5" y="661" text-anchor="middle" font-size="16" font-weight="650" fill="#54418C">L2 Masking</text>
+    <text id="label-60" data-owner="l3" x="1436.5" y="661" text-anchor="middle" font-size="16" font-weight="650" fill="#54418C">L3 Summarization</text>
+    <text id="label-61" data-owner="context-system" x="1134" y="699" text-anchor="start" font-size="17.5" font-weight="400" fill="#4E3F74">压缩仅作用于输入视图，保留原始归档</text>
+    <text id="label-62" data-owner="memory-system" x="1134" y="787" text-anchor="start" font-size="26" font-weight="730" fill="#54418C">Memory System</text>
+    <text id="label-63" data-owner="memory-system" x="1134" y="812" text-anchor="start" font-size="18" font-weight="550" fill="#4E3F74">MEMORY.md · 仅随单次任务保留</text>
+    <text id="label-64" data-owner="memory-system" x="1134" y="840" text-anchor="start" font-size="17" font-weight="650" fill="#54418C" font-family="'Cascadia Mono', Consolas, 'Liberation Mono', monospace">TASK</text>
+    <text id="label-65" data-owner="memory-system" x="1247" y="840" text-anchor="start" font-size="17" font-weight="450" fill="#4E3F74">目标与约束</text>
+    <text id="label-66" data-owner="memory-system" x="1134" y="863" text-anchor="start" font-size="17" font-weight="650" fill="#54418C" font-family="'Cascadia Mono', Consolas, 'Liberation Mono', monospace">KNOWLEDGE</text>
+    <text id="label-67" data-owner="memory-system" x="1247" y="863" text-anchor="start" font-size="17" font-weight="450" fill="#4E3F74">事实 · 数值 · 单位 · 来源 · 决策</text>
+    <text id="label-68" data-owner="memory-system" x="1134" y="886" text-anchor="start" font-size="17" font-weight="650" fill="#54418C" font-family="'Cascadia Mono', Consolas, 'Liberation Mono', monospace">STATE</text>
+    <text id="label-69" data-owner="memory-system" x="1247" y="886" text-anchor="start" font-size="17" font-weight="450" fill="#4E3F74">进度 · 交付物状态 · 未决事项</text>
+    <text id="label-70" data-owner="taskbridge" x="94" y="954" text-anchor="start" font-size="25" font-weight="730" fill="#17283E">TaskBridge / MCP</text>
+    <text id="label-71" data-owner="taskbridge" x="94" y="978" text-anchor="start" font-size="17" font-weight="550" fill="#54677B" font-family="'Cascadia Mono', Consolas, 'Liberation Mono', monospace">Session · task / done</text>
+    <text id="label-72" data-owner="taskbridge" x="398" y="952" text-anchor="start" font-size="20" font-weight="700" fill="#17283E">Workspace Access</text>
+    <text id="label-73" data-owner="taskbridge" x="398" y="978" text-anchor="start" font-size="17.5" font-weight="500" fill="#54677B">Bash Execution · File Read / Write</text>
+    <text id="label-74" data-owner="taskbridge" x="753" y="952" text-anchor="start" font-size="20" font-weight="700" fill="#17283E">Current Task MCP</text>
+    <text id="label-75" data-owner="taskbridge" x="753" y="978" text-anchor="start" font-size="17" font-weight="500" fill="#54677B">Streamable HTTP · 列举与调用</text>
+    <text id="label-76" data-owner="deliverables" x="66" y="1069" text-anchor="start" font-size="26" font-weight="730" fill="#13645A">Deliverables</text>
+    <text id="label-77" data-owner="deliverables" x="66" y="1097" text-anchor="start" font-size="19" font-weight="550" fill="#13645A">存放在任务工作区的指定路径</text>
+    <text id="label-78" data-owner="engineering-files" x="160" y="1140" text-anchor="middle" font-size="18" font-weight="650" fill="#13645A">Engineering Files</text>
+    <text id="label-79" data-owner="reports" x="326.5" y="1140" text-anchor="middle" font-size="18" font-weight="650" fill="#13645A">Reports</text>
+    <text id="label-80" data-owner="models" x="475.5" y="1140" text-anchor="middle" font-size="18" font-weight="650" fill="#13645A">Models</text>
+    <text id="label-81" data-owner="verification-results" x="624" y="1064" text-anchor="start" font-size="26" font-weight="730" fill="#13645A">Verification Results</text>
+    <text id="label-82" data-owner="verification-results" x="1533" y="1061" text-anchor="end" font-size="18" font-weight="600" fill="#13645A">PASS 门槛 · 必需文件存在、检查深度达标、计划版本匹配</text>
+    <text id="label-83" data-owner="pass" x="676.5" y="1093.8" text-anchor="middle" font-size="17" font-weight="650" fill="#13645A">PASS</text>
+    <text id="label-84" data-owner="final-result" x="841" y="1093.8" text-anchor="middle" font-size="17" font-weight="650" fill="#13645A">Final Result</text>
+    <text id="label-85" data-owner="verification-results" x="928" y="1094" text-anchor="start" font-size="17" font-weight="450" fill="#13645A">以 done 返回交付摘要</text>
+    <text id="label-86" data-owner="fail" x="676.5" y="1125.8" text-anchor="middle" font-size="17" font-weight="650" fill="#784719">FAIL</text>
+    <text id="label-87" data-owner="repair" x="856.5" y="1125.8" text-anchor="middle" font-size="17" font-weight="650" fill="#784719">One Repair Round</text>
+    <text id="label-88" data-owner="final-verification" x="1066.5" y="1125.8" text-anchor="middle" font-size="17" font-weight="650" fill="#13645A">Final Verification</text>
+    <text id="label-89" data-owner="verification-results" x="1164" y="1126" text-anchor="start" font-size="17" font-weight="450" fill="#784719">有预算才修复和复核，未决项随摘要返回</text>
+    <text id="label-90" data-owner="uncertain" x="676.5" y="1157.8" text-anchor="middle" font-size="17" font-weight="650" fill="#54677B">Uncertain</text>
+    <text id="label-91" data-owner="report-uncertainty" x="860" y="1157.8" text-anchor="middle" font-size="17" font-weight="650" fill="#54677B">Report Uncertainty</text>
+    <text id="label-92" data-owner="verification-results" x="966" y="1158" text-anchor="start" font-size="17" font-weight="450" fill="#13645A">随交付摘要说明复核局限</text>
+    <text id="label-93" data-owner="memory-system" x="1187" y="925" text-anchor="middle" font-size="16.5" font-weight="550" fill="#54418C" font-family="'Cascadia Mono', Consolas, 'Liberation Mono', monospace">memory_read</text>
+    <text id="label-94" data-owner="memory-system" x="1315" y="925" text-anchor="middle" font-size="16.5" font-weight="550" fill="#54418C" font-family="'Cascadia Mono', Consolas, 'Liberation Mono', monospace">memory_write</text>
+    <text id="label-95" data-owner="memory-system" x="1444" y="925" text-anchor="middle" font-size="16.5" font-weight="550" fill="#54418C" font-family="'Cascadia Mono', Consolas, 'Liberation Mono', monospace">memory_update</text>
+    <text id="label-ple-session" x="104" y="149" text-anchor="middle" font-size="16.5" font-weight="600" fill="#65798E">PLE WebSocket</text>
+    <text id="label-execution-model" x="871" y="241" text-anchor="middle" font-size="18" font-weight="600" fill="#3D6899">Chat Completions · 两角色共用</text>
+    <text id="label-execution-constraints" x="580" y="337" text-anchor="middle" font-size="17" font-weight="600" fill="#A4642C">阶段约束</text>
+    <text id="label-plan-update" x="580" y="397" text-anchor="middle" font-size="17" font-weight="600" fill="#3D6899">提交计划</text>
+    <text id="label-verification-input" x="1020" y="318" text-anchor="middle" font-size="17" font-weight="600" fill="#187568">复核输入</text>
+    <text id="label-verification-constraints" x="1020" y="363" text-anchor="middle" font-size="17" font-weight="600" fill="#A4642C">阶段约束</text>
+    <text id="label-evidence" x="1020" y="407" text-anchor="middle" font-size="17" font-weight="600" fill="#187568">检查证据</text>
+    <text id="label-disclose-and-call" x="323" y="479" text-anchor="middle" font-size="17" font-weight="600" fill="#3D6899">发现、加载与工具调用</text>
+    <text id="label-execution-context" x="859" y="469" text-anchor="middle" font-size="17.5" font-weight="600" fill="#7157A8">执行 Context</text>
+    <text id="label-verification-context" x="1360" y="488" text-anchor="middle" font-size="17.5" font-weight="600" fill="#7157A8">复核 Context</text>
+    <text id="label-verification-calls" x="1309" y="730" text-anchor="middle" font-size="17" font-weight="600" fill="#187568">只读调用 / 结果</text>
+    <text id="label-verification-verdict" x="1526" y="1026" text-anchor="middle" font-size="17" font-weight="600" fill="#187568">复核结论</text>
+    <text id="label-registry-index" x="322.5" y="583" text-anchor="middle" font-size="17" font-weight="600" fill="#3D6899">索引</text>
+    <text id="label-retrieve-cards" x="568.5" y="583" text-anchor="middle" font-size="17" font-weight="600" fill="#3D6899">召回</text>
+    <text id="label-present-cards" x="814.5" y="583" text-anchor="middle" font-size="17" font-weight="600" fill="#3D6899">读卡</text>
+    <text id="label-load-selection" x="998" y="649" text-anchor="middle" font-size="16.5" font-weight="600" fill="#3D6899" font-family="'Cascadia Mono', Consolas, 'Liberation Mono', monospace">load_tools</text>
+    <text id="label-context-budget-admission" x="1080" y="681" text-anchor="middle" font-size="17.5" font-weight="600" fill="#7157A8">准入</text>
+    <text id="label-expose-schemas" x="814.5" y="684" text-anchor="middle" font-size="17" font-weight="600" fill="#3D6899">激活</text>
+    <text id="label-active-gate" x="568.5" y="684" text-anchor="middle" font-size="17" font-weight="600" fill="#3D6899">门禁</text>
+    <text id="label-ordinary-call" x="322.5" y="684" text-anchor="middle" font-size="17" font-weight="600" fill="#3D6899">调用</text>
+    <text id="label-authorized-execution" x="475" y="747" text-anchor="middle" font-size="17" font-weight="600" fill="#3D6899">放行</text>
+    <text id="label-scoped-execution" x="676.5" y="776" text-anchor="middle" font-size="17" font-weight="600" fill="#187568">只读工具 · ReadOnlySession</text>
+    <text id="label-local-compute" x="322.5" y="778" text-anchor="middle" font-size="17" font-weight="600" fill="#3D6899">本地</text>
+    <text id="label-memory-access" x="829" y="842" text-anchor="middle" font-size="17" font-weight="600" fill="#7157A8">执行角色通过记忆工具读写</text>
+    <text id="label-task-container-calls" x="501" y="912" text-anchor="middle" font-size="17" font-weight="600" fill="#65798E">任务 I/O 与 MCP 调用</text>
+    <text id="label-mcp-definitions" x="166" y="897" text-anchor="middle" font-size="16.5" font-weight="600" fill="#65798E">注册 MCP 定义</text>
+    <text id="label-workspace-deliverables" x="372" y="1026" text-anchor="middle" font-size="17" font-weight="600" fill="#187568">文件写入 / 只读检查</text>
+    <text id="label-execution-summary" x="580" y="298" text-anchor="middle" font-size="17" font-weight="600" fill="#3D6899">执行摘要</text>
+  </g>
+</svg>
