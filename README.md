@@ -54,10 +54,6 @@ PLE-EngineerAgent 是一个面向 **Physical-Engineering's Last Exam（PLE）** 
 
 PLE-EngineerAgent 将任务执行、工具能力、连续性管理和交付验收组织在同一个 Harness 中。
 
-![PLE-EngineerAgent 系统架构图](docs/images/architecture.svg)
-
-<sub>图例：实线表示数据流或调用关系；虚线表示运行时约束。SVG 为矢量图，可放大查看细节。</sub>
-
 - **Execution Agent** 负责任务理解、计划维护、工具调用和交付物生成。
 - **Tool / Memory / Context System** 分别管理工具能力、任务连续性信息和模型可见上下文。
 - **Verification Agent** 使用独立上下文和受限只读工具检查实际交付物。
