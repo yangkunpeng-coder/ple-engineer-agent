@@ -7,6 +7,7 @@ Keep project facts and evaluation scope aligned with the source documentation.
   <h1>PLE-EngineerAgent</h1>
   <p><strong>面向复杂工程任务的 Agent Harness</strong></p>
   <p>动态工具发现 · 任务级工作记忆 · 上下文预算管理 · 独立交付验证</p>
+  <p><strong>简体中文</strong> | <a href="README_EN.md">English</a></p>
   <p>
     <a href="#项目概览">项目概览</a> ·
     <a href="#系统架构">系统架构</a> ·
@@ -34,12 +35,16 @@ PLE-EngineerAgent 是一个面向 **Physical-Engineering's Last Exam（PLE）** 
 
 ### 项目概况
 
-| | 当前规模 / 结果 | 说明 |
-| --- | ---: | --- |
-| Python 工具 | **126** | 当前 Registry 中的 Python 工具数量 |
-| 评测样本 | **29** | 工具检索离线评测任务样本 |
-| HitRate@5 | **93.1%** | 增强索引，原始任务标题与摘要查询 |
-| MRR@10 | **76.6%** | 增强索引，原始任务标题与摘要查询 |
+<table align="center">
+  <tbody>
+    <tr>
+      <td align="center" width="25%"><h2>126</h2><strong>Python 工具</strong><br><sub>当前 Registry</sub></td>
+      <td align="center" width="25%"><h2>29</h2><strong>评测样本</strong><br><sub>离线检索任务</sub></td>
+      <td align="center" width="25%"><h2>93.1%</h2><strong>HitRate@5</strong><br><sub>增强索引 · 原始查询</sub></td>
+      <td align="center" width="25%"><h2>76.6%</h2><strong>MRR@10</strong><br><sub>增强索引 · 原始查询</sub></td>
+    </tr>
+  </tbody>
+</table>
 
 > **评测范围说明：** 后两项来自离线 BM25L 工具检索评测。相关工具标签由人工整理，实验验证的是候选检索效果，不代表 LLM 工具选择效果、端到端任务完成率或官方 PLE 成绩。详见 [BM25L 评测报告](docs/tool_retrieval_bm25_report.md)。
 
@@ -83,10 +88,15 @@ PLE-EngineerAgent 将任务执行、工具能力、连续性管理和交付验�
 
 **离线检索结果**
 
-| 指标 | 基线索引 | 增强索引 | 变化 |
-| --- | ---: | ---: | ---: |
-| HitRate@5 | 82.8% | **93.1%** | +10.3 个百分点 |
-| MRR@10 | 62.6% | **76.6%** | +14.0 个百分点 |
+<table>
+  <thead>
+    <tr><th align="left">指标</th><th align="center">基线索引</th><th align="center">增强索引</th><th align="center">变化</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="left" valign="middle">HitRate@5</td><td align="center" valign="middle">82.8%</td><td align="center" valign="middle"><strong>93.1%</strong></td><td align="center" valign="middle">+10.3 个百分点</td></tr>
+    <tr><td align="left" valign="middle">MRR@10</td><td align="center" valign="middle">62.6%</td><td align="center" valign="middle"><strong>76.6%</strong></td><td align="center" valign="middle">+14.0 个百分点</td></tr>
+  </tbody>
+</table>
 
 增强索引在工具名称和描述之外，增加模块名及 JSON Schema 中的参数名称、参数描述。以上对比使用 29 个任务标题与摘要作为查询；人工改写的 Discovery 查询属于单独的模拟实验，不是实际 LLM 输出。
 
@@ -98,11 +108,16 @@ Memory System 保存跨执行步骤仍有复用价值的信息，减少上下文
 
 记忆文件采用固定的三个主章节：
 
-| 章节 | 保存内容 |
-| --- | --- |
-| `TASK` | 任务目标、范围、强制要求和交付标准 |
-| `KNOWLEDGE` | 工程事实、数值与单位、来源、假设、决策和失败经验 |
-| `STATE` | 当前进度、工作文件、交付物、验证状态和下一步行动 |
+<table>
+  <thead>
+    <tr><th align="left">章节</th><th align="left">保存内容</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="left" valign="middle"><code>TASK</code></td><td align="left" valign="middle">任务目标、范围、强制要求和交付标准</td></tr>
+    <tr><td align="left" valign="middle"><code>KNOWLEDGE</code></td><td align="left" valign="middle">工程事实、数值与单位、来源、假设、决策和失败经验</td></tr>
+    <tr><td align="left" valign="middle"><code>STATE</code></td><td align="left" valign="middle">当前进度、工作文件、交付物、验证状态和下一步行动</td></tr>
+  </tbody>
+</table>
 
 **实现机制**
 
@@ -114,10 +129,15 @@ Memory System 保存跨执行步骤仍有复用价值的信息，减少上下文
 
 **与 Context System 的区别**
 
-| 系统 | 管理对象 | 核心职责 |
-| --- | --- | --- |
-| Memory | 工程事实、决策和任务状态 | 保存后续步骤可复用的信息 |
-| Context | 模型请求中的消息与工具定义 | 管理当前输入、预算和历史压缩 |
+<table>
+  <thead>
+    <tr><th align="left">系统</th><th align="left">管理对象</th><th align="left">核心职责</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="left" valign="middle">Memory</td><td align="left" valign="middle">工程事实、决策和任务状态</td><td align="left" valign="middle">保存后续步骤可复用的信息</td></tr>
+    <tr><td align="left" valign="middle">Context</td><td align="left" valign="middle">模型请求中的消息与工具定义</td><td align="left" valign="middle">管理当前输入、预算和历史压缩</td></tr>
+  </tbody>
+</table>
 
 进一步阅读：[Memory System 设计](docs/memory_system_design.md)
 
@@ -125,11 +145,16 @@ Memory System 保存跨执行步骤仍有复用价值的信息，减少上下文
 
 Context System 将原始历史归档与模型当前输入视图分离。系统先保存原始消息，再根据预算构建本轮上下文；压缩只改变输入视图，不覆盖原始归档。
 
-| 层级 | 机制 | 作用 |
-| --- | --- | --- |
-| **L1 · Truncation** | 单次工具结果截断 | 超长结果保留首尾并标记中间省略部分 |
-| **L2 · Masking** | 旧观察屏蔽 | 将较早的工具结果替换为简短归档标记 |
-| **L3 · Summarization** | 历史摘要 | 在 L2 不足以满足预算时，复用当前任务模型总结较早交互 |
+<table>
+  <thead>
+    <tr><th align="left">层级</th><th align="left">机制</th><th align="left">作用</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="left" valign="middle"><strong>L1 · Truncation</strong></td><td align="left" valign="middle">单次工具结果截断</td><td align="left" valign="middle">超长结果保留首尾并标记中间省略部分</td></tr>
+    <tr><td align="left" valign="middle"><strong>L2 · Masking</strong></td><td align="left" valign="middle">旧观察屏蔽</td><td align="left" valign="middle">将较早的工具结果替换为简短归档标记</td></tr>
+    <tr><td align="left" valign="middle"><strong>L3 · Summarization</strong></td><td align="left" valign="middle">历史摘要</td><td align="left" valign="middle">在 L2 不足以满足预算时，复用当前任务模型总结较早交互</td></tr>
+  </tbody>
+</table>
 
 **关键约束**
 
@@ -201,13 +226,18 @@ report_dir="$(mktemp -d)"
 
 模型服务通过环境变量配置：
 
-| 环境变量 | 用途 |
-| --- | --- |
-| `MODEL_NAME` | 传给模型 API 的模型标识 |
-| `OPENAI_BASE_URL` | 兼容 OpenAI Chat Completions 的模型服务地址 |
-| `OPENAI_API_KEY` | 模型服务凭据 |
-| `PORT` | WebSocket 服务端口，默认 `8765` |
-| `CONTEXT_HARD_INPUT_BUDGET` | 可选；已扣除输出和推理预留后的输入 Token 硬上限 |
+<table>
+  <thead>
+    <tr><th align="left">环境变量</th><th align="left">用途</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="left" valign="middle"><code>MODEL_NAME</code></td><td align="left" valign="middle">传给模型 API 的模型标识</td></tr>
+    <tr><td align="left" valign="middle"><code>OPENAI_BASE_URL</code></td><td align="left" valign="middle">兼容 OpenAI Chat Completions 的模型服务地址</td></tr>
+    <tr><td align="left" valign="middle"><code>OPENAI_API_KEY</code></td><td align="left" valign="middle">模型服务凭据</td></tr>
+    <tr><td align="left" valign="middle"><code>PORT</code></td><td align="left" valign="middle">WebSocket 服务端口，默认 <code>8765</code></td></tr>
+    <tr><td align="left" valign="middle"><code>CONTEXT_HARD_INPUT_BUDGET</code></td><td align="left" valign="middle">可选；已扣除输出和推理预留后的输入 Token 硬上限</td></tr>
+  </tbody>
+</table>
 
 启动 Harness：
 
@@ -236,17 +266,22 @@ ple-engineer-agent/
 
 ## 技术文档
 
-| 文档 | 内容 |
-| --- | --- |
-| [Tool System](docs/tool_system_design.md) | 工具定义、注册、Schema、执行与 MCP 接入 |
-| [Tool Discovery](docs/tool_discovery_design.md) | BM25L 候选检索、LLM 选择、按需加载与执行门禁 |
-| [Tool Retrieval](docs/tool_retrieval_design.md) | 检索文本构造与 BM25L 检索设计 |
-| [Tool Discovery Implementation Report](docs/tool_discovery_implementation_report.md) | Discovery 实现与集成记录 |
-| [BM25L Retrieval Evaluation](docs/tool_retrieval_bm25_report.md) | 离线检索指标、逐任务结果与实验限制 |
-| [Memory System](docs/memory_system_design.md) | 记忆格式、存储接口和工具契约 |
-| [Context System](docs/context_system_design.md) | 历史归档、预算管理和 L1/L2/L3 压缩 |
-| [Agent Loop](docs/agent_loop_design.md) | 执行、验证、修复、权限和 Deadline |
-| [Python Tool Catalog](docs/tool_catalog.md) | 自动生成的 Python 工具清单 |
+<table>
+  <thead>
+    <tr><th align="left">文档</th><th align="left">内容</th></tr>
+  </thead>
+  <tbody>
+    <tr><td align="left" valign="middle"><a href="docs/tool_system_design.md">Tool System</a></td><td align="left" valign="middle">工具定义、注册、Schema、执行与 MCP 接入</td></tr>
+    <tr><td align="left" valign="middle"><a href="docs/tool_discovery_design.md">Tool Discovery</a></td><td align="left" valign="middle">BM25L 候选检索、LLM 选择、按需加载与执行门禁</td></tr>
+    <tr><td align="left" valign="middle"><a href="docs/tool_retrieval_design.md">Tool Retrieval</a></td><td align="left" valign="middle">检索文本构造与 BM25L 检索设计</td></tr>
+    <tr><td align="left" valign="middle"><a href="docs/tool_discovery_implementation_report.md">Tool Discovery Implementation Report</a></td><td align="left" valign="middle">Discovery 实现与集成记录</td></tr>
+    <tr><td align="left" valign="middle"><a href="docs/tool_retrieval_bm25_report.md">BM25L Retrieval Evaluation</a></td><td align="left" valign="middle">离线检索指标、逐任务结果与实验限制</td></tr>
+    <tr><td align="left" valign="middle"><a href="docs/memory_system_design.md">Memory System</a></td><td align="left" valign="middle">记忆格式、存储接口和工具契约</td></tr>
+    <tr><td align="left" valign="middle"><a href="docs/context_system_design.md">Context System</a></td><td align="left" valign="middle">历史归档、预算管理和 L1/L2/L3 压缩</td></tr>
+    <tr><td align="left" valign="middle"><a href="docs/agent_loop_design.md">Agent Loop</a></td><td align="left" valign="middle">执行、验证、修复、权限和 Deadline</td></tr>
+    <tr><td align="left" valign="middle"><a href="docs/tool_catalog.md">Python Tool Catalog</a></td><td align="left" valign="middle">自动生成的 Python 工具清单</td></tr>
+  </tbody>
+</table>
 
 开发与维护约定见 [AGENTS.md](AGENTS.md)。
 
