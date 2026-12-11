@@ -35,6 +35,13 @@ PLE-EngineerAgent 是一个面向 **Physical-Engineering's Last Exam（PLE）** 
 
 ### 项目概况
 
+<p align="center">
+  <img src="./docs/images/tables/zh-01-project-overview.svg" width="780" alt="项目概况：126 个 Python 工具、29 个评测样本、93.1% HitRate@5、76.6% MRR@10">
+</p>
+
+<details>
+<summary>查看原始表格（可复制）</summary>
+
 <table align="center">
   <tbody>
     <tr>
@@ -45,6 +52,8 @@ PLE-EngineerAgent 是一个面向 **Physical-Engineering's Last Exam（PLE）** 
     </tr>
   </tbody>
 </table>
+
+</details>
 
 > **评测范围说明：** 后两项来自离线 BM25L 工具检索评测。相关工具标签由人工整理，实验验证的是候选检索效果，不代表 LLM 工具选择效果、端到端任务完成率或官方 PLE 成绩。详见 [BM25L 评测报告](docs/tool_retrieval_bm25_report.md)。
 
@@ -88,6 +97,13 @@ PLE-EngineerAgent 将任务执行、工具能力、连续性管理和交付验�
 
 **离线检索结果**
 
+<p align="center">
+  <img src="./docs/images/tables/zh-02-retrieval-metrics.svg" width="780" alt="BM25L 离线检索结果：基线索引与增强索引的 HitRate@5 和 MRR@10 对比">
+</p>
+
+<details>
+<summary>查看原始表格（可复制）</summary>
+
 <table>
   <thead>
     <tr><th align="left">指标</th><th align="center">基线索引</th><th align="center">增强索引</th><th align="center">变化</th></tr>
@@ -98,6 +114,8 @@ PLE-EngineerAgent 将任务执行、工具能力、连续性管理和交付验�
   </tbody>
 </table>
 
+</details>
+
 增强索引在工具名称和描述之外，增加模块名及 JSON Schema 中的参数名称、参数描述。以上对比使用 29 个任务标题与摘要作为查询；人工改写的 Discovery 查询属于单独的模拟实验，不是实际 LLM 输出。
 
 进一步阅读：[Tool System 设计](docs/tool_system_design.md) · [Tool Discovery 设计](docs/tool_discovery_design.md) · [Tool Retrieval 设计](docs/tool_retrieval_design.md) · [实现报告](docs/tool_discovery_implementation_report.md) · [BM25L 评测报告](docs/tool_retrieval_bm25_report.md)
@@ -107,6 +125,13 @@ PLE-EngineerAgent 将任务执行、工具能力、连续性管理和交付验�
 Memory System 保存跨执行步骤仍有复用价值的信息，减少上下文裁剪后重复读取、重复计算和决策不一致。
 
 记忆文件采用固定的三个主章节：
+
+<p align="center">
+  <img src="./docs/images/tables/zh-03-memory-sections.svg" width="780" alt="任务记忆文件 TASK、KNOWLEDGE、STATE 三个章节及其保存内容">
+</p>
+
+<details>
+<summary>查看原始表格（可复制）</summary>
 
 <table>
   <thead>
@@ -119,6 +144,8 @@ Memory System 保存跨执行步骤仍有复用价值的信息，减少上下文
   </tbody>
 </table>
 
+</details>
+
 **实现机制**
 
 - 主 LLM 通过 `memory_read`、`memory_write` 和 `memory_update` 管理记忆。
@@ -128,6 +155,13 @@ Memory System 保存跨执行步骤仍有复用价值的信息，减少上下文
 - 每次 `solve()` 使用独立运行目录；当前设计不提供跨任务长期记忆。
 
 **与 Context System 的区别**
+
+<p align="center">
+  <img src="./docs/images/tables/zh-04-memory-vs-context.svg" width="780" alt="Memory 与 Context 系统的管理对象和核心职责对比">
+</p>
+
+<details>
+<summary>查看原始表格（可复制）</summary>
 
 <table>
   <thead>
@@ -139,11 +173,20 @@ Memory System 保存跨执行步骤仍有复用价值的信息，减少上下文
   </tbody>
 </table>
 
+</details>
+
 进一步阅读：[Memory System 设计](docs/memory_system_design.md)
 
 ### 3. Context System：分层压缩与上下文恢复
 
 Context System 将原始历史归档与模型当前输入视图分离。系统先保存原始消息，再根据预算构建本轮上下文；压缩只改变输入视图，不覆盖原始归档。
+
+<p align="center">
+  <img src="./docs/images/tables/zh-05-context-levels.svg" width="780" alt="Context System 的 L1 Truncation、L2 Masking、L3 Summarization 分层压缩机制">
+</p>
+
+<details>
+<summary>查看原始表格（可复制）</summary>
 
 <table>
   <thead>
@@ -155,6 +198,8 @@ Context System 将原始历史归档与模型当前输入视图分离。系统�
     <tr><td align="left" valign="middle"><strong>L3 · Summarization</strong></td><td align="left" valign="middle">历史摘要</td><td align="left" valign="middle">在 L2 不足以满足预算时，复用当前任务模型总结较早交互</td></tr>
   </tbody>
 </table>
+
+</details>
 
 **关键约束**
 
@@ -226,6 +271,13 @@ report_dir="$(mktemp -d)"
 
 模型服务通过环境变量配置：
 
+<p align="center">
+  <img src="./docs/images/tables/zh-06-environment-variables.svg" width="780" alt="PLE 任务环境变量及用途说明">
+</p>
+
+<details>
+<summary>查看原始表格（可复制）</summary>
+
 <table>
   <thead>
     <tr><th align="left">环境变量</th><th align="left">用途</th></tr>
@@ -238,6 +290,8 @@ report_dir="$(mktemp -d)"
     <tr><td align="left" valign="middle"><code>CONTEXT_HARD_INPUT_BUDGET</code></td><td align="left" valign="middle">可选；已扣除输出和推理预留后的输入 Token 硬上限</td></tr>
   </tbody>
 </table>
+
+</details>
 
 启动 Harness：
 
@@ -266,6 +320,13 @@ ple-engineer-agent/
 
 ## 技术文档
 
+<p align="center">
+  <img src="./docs/images/tables/zh-07-document-index.svg" width="780" alt="PLE-EngineerAgent 技术文档索引及内容说明">
+</p>
+
+<details>
+<summary>查看原始表格（可复制）</summary>
+
 <table>
   <thead>
     <tr><th align="left">文档</th><th align="left">内容</th></tr>
@@ -282,6 +343,8 @@ ple-engineer-agent/
     <tr><td align="left" valign="middle"><a href="docs/tool_catalog.md">Python Tool Catalog</a></td><td align="left" valign="middle">自动生成的 Python 工具清单</td></tr>
   </tbody>
 </table>
+
+</details>
 
 开发与维护约定见 [AGENTS.md](AGENTS.md)。
 

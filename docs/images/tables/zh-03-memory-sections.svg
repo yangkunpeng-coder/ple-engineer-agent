@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="157" viewBox="0 0 780 157" role="img" aria-labelledby="table-title table-desc">
+<title id="table-title">任务记忆章节</title>
+<desc id="table-desc">任务记忆章节. 章节. 保存内容. TASK. 任务目标、范围、强制要求和交付标准. KNOWLEDGE. 工程事实、数值与单位、来源、假设、决策和失败经验. STATE. 当前进度、工作文件、交付物、验证状态和下一步行动</desc>
+<rect x="0" y="5" width="780" height="40" fill="#f1f3f5"/>
+<line x1="0" y1="5" x2="780" y2="5" stroke="#555b61" stroke-width="1.4"/>
+<text x="12" y="29" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="13.2" font-weight="650" fill="#30343a">章节</text>
+<text x="182" y="29" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="13.2" font-weight="650" fill="#30343a">保存内容</text>
+<line x1="0" y1="45" x2="780" y2="45" stroke="#555b61" stroke-width="1.1"/>
+<text x="12" y="67" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">TASK</text>
+<text x="182" y="67" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">任务目标、范围、强制要求和交付标准</text>
+<line x1="0" y1="81" x2="780" y2="81" stroke="#d7dadd" stroke-width="0.7"/>
+<text x="12" y="103" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">KNOWLEDGE</text>
+<text x="182" y="103" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">工程事实、数值与单位、来源、假设、决策和失败经验</text>
+<line x1="0" y1="117" x2="780" y2="117" stroke="#d7dadd" stroke-width="0.7"/>
+<text x="12" y="139" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">STATE</text>
+<text x="182" y="139" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">当前进度、工作文件、交付物、验证状态和下一步行动</text>
+<line x1="0" y1="153" x2="780" y2="153" stroke="#555b61" stroke-width="1.4"/>
+</svg>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="373" viewBox="0 0 780 373" role="img" aria-labelledby="table-title table-desc">
+<title id="table-title">技术文档索引</title>
+<desc id="table-desc">技术文档索引. 文档. 内容. Tool System. 工具定义、注册、Schema、执行与 MCP 接入. Tool Discovery. BM25L 候选检索、LLM 选择、按需加载与执行门禁. Tool Retrieval. 检索文本构造与 BM25L 检索设计. Tool Discovery Implementation Report. Discovery 实现与集成记录. BM25L Retrieval Evaluation. 离线检索指标、逐任务结果与实验限制. Memory System. 记忆格式、存储接口和工具契约. Context System. 历史归档、预算管理和 L1/L2/L3 压缩. Agent Loop. 执行、验证、修复、权限和 Deadline. Python Tool Catalog. 自动生成的 Python 工具清单</desc>
+<rect x="0" y="5" width="780" height="40" fill="#f1f3f5"/>
+<line x1="0" y1="5" x2="780" y2="5" stroke="#555b61" stroke-width="1.4"/>
+<text x="12" y="29" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="13.2" font-weight="650" fill="#30343a">文档</text>
+<text x="312" y="29" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="13.2" font-weight="650" fill="#30343a">内容</text>
+<line x1="0" y1="45" x2="780" y2="45" stroke="#555b61" stroke-width="1.1"/>
+<text x="12" y="67" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">Tool System</text>
+<text x="312" y="67" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">工具定义、注册、Schema、执行与 MCP 接入</text>
+<line x1="0" y1="81" x2="780" y2="81" stroke="#d7dadd" stroke-width="0.7"/>
+<text x="12" y="103" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">Tool Discovery</text>
+<text x="312" y="103" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">BM25L 候选检索、LLM 选择、按需加载与执行门禁</text>
+<line x1="0" y1="117" x2="780" y2="117" stroke="#d7dadd" stroke-width="0.7"/>
+<text x="12" y="139" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">Tool Retrieval</text>
+<text x="312" y="139" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">检索文本构造与 BM25L 检索设计</text>
+<line x1="0" y1="153" x2="780" y2="153" stroke="#d7dadd" stroke-width="0.7"/>
+<text x="12" y="175" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">Tool Discovery Implementation Report</text>
+<text x="312" y="175" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">Discovery 实现与集成记录</text>
+<line x1="0" y1="189" x2="780" y2="189" stroke="#d7dadd" stroke-width="0.7"/>
+<text x="12" y="211" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">BM25L Retrieval Evaluation</text>
+<text x="312" y="211" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">离线检索指标、逐任务结果与实验限制</text>
+<line x1="0" y1="225" x2="780" y2="225" stroke="#d7dadd" stroke-width="0.7"/>
+<text x="12" y="247" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">Memory System</text>
+<text x="312" y="247" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">记忆格式、存储接口和工具契约</text>
+<line x1="0" y1="261" x2="780" y2="261" stroke="#d7dadd" stroke-width="0.7"/>
+<text x="12" y="283" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">Context System</text>
+<text x="312" y="283" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">历史归档、预算管理和 L1/L2/L3 压缩</text>
+<line x1="0" y1="297" x2="780" y2="297" stroke="#d7dadd" stroke-width="0.7"/>
+<text x="12" y="319" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">Agent Loop</text>
+<text x="312" y="319" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">执行、验证、修复、权限和 Deadline</text>
+<line x1="0" y1="333" x2="780" y2="333" stroke="#d7dadd" stroke-width="0.7"/>
+<text x="12" y="355" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">Python Tool Catalog</text>
+<text x="312" y="355" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">自动生成的 Python 工具清单</text>
+<line x1="0" y1="369" x2="780" y2="369" stroke="#555b61" stroke-width="1.4"/>
+</svg>

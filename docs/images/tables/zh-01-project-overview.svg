@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="132" viewBox="0 0 780 132" role="img" aria-labelledby="table-title table-desc">
+<title id="table-title">项目概况</title>
+<desc id="table-desc">126 Python 工具 当前 Registry; 29 评测样本 离线检索任务; 93.1% HitRate@5 增强索引 · 原始查询; 76.6% MRR@10 增强索引 · 原始查询</desc>
+<line x1="0" y1="5" x2="780" y2="5" stroke="#555b61" stroke-width="1.4"/>
+<line x1="0" y1="126" x2="780" y2="126" stroke="#555b61" stroke-width="1.4"/>
+<text x="97.5" y="43" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="29" font-weight="700" fill="#24292f">126</text>
+<text x="97.5" y="70" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="650" fill="#30343a">Python 工具</text>
+<text x="97.5" y="94" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="11.5" fill="#656d76">当前 Registry</text>
+<text x="292.5" y="43" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="29" font-weight="700" fill="#24292f">29</text>
+<text x="292.5" y="70" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="650" fill="#30343a">评测样本</text>
+<text x="292.5" y="94" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="11.5" fill="#656d76">离线检索任务</text>
+<text x="487.5" y="43" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="29" font-weight="700" fill="#24292f">93.1%</text>
+<text x="487.5" y="70" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="650" fill="#30343a">HitRate@5</text>
+<text x="487.5" y="94" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="11.5" fill="#656d76">增强索引 · 原始查询</text>
+<text x="682.5" y="43" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="29" font-weight="700" fill="#24292f">76.6%</text>
+<text x="682.5" y="70" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="650" fill="#30343a">MRR@10</text>
+<text x="682.5" y="94" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="11.5" fill="#656d76">增强索引 · 原始查询</text>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="121" viewBox="0 0 780 121" role="img" aria-labelledby="table-title table-desc">
+<title id="table-title">Memory 与 Context 职责对比</title>
+<desc id="table-desc">Memory 与 Context 职责对比. 系统. 管理对象. 核心职责. Memory. 工程事实、决策和任务状态. 保存后续步骤可复用的信息. Context. 模型请求中的消息与工具定义. 管理当前输入、预算和历史压缩</desc>
+<rect x="0" y="5" width="780" height="40" fill="#f1f3f5"/>
+<line x1="0" y1="5" x2="780" y2="5" stroke="#555b61" stroke-width="1.4"/>
+<text x="12" y="29" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="13.2" font-weight="650" fill="#30343a">系统</text>
+<text x="162" y="29" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="13.2" font-weight="650" fill="#30343a">管理对象</text>
+<text x="462" y="29" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="13.2" font-weight="650" fill="#30343a">核心职责</text>
+<line x1="0" y1="45" x2="780" y2="45" stroke="#555b61" stroke-width="1.1"/>
+<text x="12" y="67" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">Memory</text>
+<text x="162" y="67" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">工程事实、决策和任务状态</text>
+<text x="462" y="67" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">保存后续步骤可复用的信息</text>
+<line x1="0" y1="81" x2="780" y2="81" stroke="#d7dadd" stroke-width="0.7"/>
+<text x="12" y="103" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">Context</text>
+<text x="162" y="103" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">模型请求中的消息与工具定义</text>
+<text x="462" y="103" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">管理当前输入、预算和历史压缩</text>
+<line x1="0" y1="117" x2="780" y2="117" stroke="#555b61" stroke-width="1.4"/>
+</svg>

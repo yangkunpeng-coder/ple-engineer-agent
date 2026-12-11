@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="157" viewBox="0 0 780 157" role="img" aria-labelledby="table-title table-desc">
+<title id="table-title">Context System 分层压缩机制</title>
+<desc id="table-desc">Context System 分层压缩机制. 层级. 机制. 作用. L1 · Truncation. 单次工具结果截断. 超长结果保留首尾并标记中间省略部分. L2 · Masking. 旧观察屏蔽. 将较早的工具结果替换为简短归档标记. L3 · Summarization. 历史摘要. 在 L2 不足以满足预算时，复用当前任务模型总结较早交互</desc>
+<rect x="0" y="5" width="780" height="40" fill="#f1f3f5"/>
+<line x1="0" y1="5" x2="780" y2="5" stroke="#555b61" stroke-width="1.4"/>
+<text x="12" y="29" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="13.2" font-weight="650" fill="#30343a">层级</text>
+<text x="202" y="29" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="13.2" font-weight="650" fill="#30343a">机制</text>
+<text x="402" y="29" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="13.2" font-weight="650" fill="#30343a">作用</text>
+<line x1="0" y1="45" x2="780" y2="45" stroke="#555b61" stroke-width="1.1"/>
+<text x="12" y="67" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">L1 · Truncation</text>
+<text x="202" y="67" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">单次工具结果截断</text>
+<text x="402" y="67" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">超长结果保留首尾并标记中间省略部分</text>
+<line x1="0" y1="81" x2="780" y2="81" stroke="#d7dadd" stroke-width="0.7"/>
+<text x="12" y="103" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">L2 · Masking</text>
+<text x="202" y="103" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">旧观察屏蔽</text>
+<text x="402" y="103" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">将较早的工具结果替换为简短归档标记</text>
+<line x1="0" y1="117" x2="780" y2="117" stroke="#d7dadd" stroke-width="0.7"/>
+<text x="12" y="139" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">L3 · Summarization</text>
+<text x="202" y="139" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">历史摘要</text>
+<text x="402" y="139" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">在 L2 不足以满足预算时，复用当前任务模型总结较早交互</text>
+<line x1="0" y1="153" x2="780" y2="153" stroke="#555b61" stroke-width="1.4"/>
+</svg>
