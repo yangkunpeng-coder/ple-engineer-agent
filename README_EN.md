@@ -35,6 +35,13 @@ Built on PLE Minimal Agent, the project interacts with the task container throug
 
 ### Project at a Glance
 
+<p align="center">
+  <img src="./docs/images/tables/en-01-project-overview.svg" width="780" alt="Project overview: 126 Python tools, 29 evaluation samples, 93.1% HitRate at 5 and 76.6% MRR at 10">
+</p>
+
+<details>
+<summary>Show source table (copyable)</summary>
+
 <table align="center">
   <tbody>
     <tr>
@@ -45,6 +52,8 @@ Built on PLE Minimal Agent, the project interacts with the task container throug
     </tr>
   </tbody>
 </table>
+
+</details>
 
 > **Evaluation scope:** The last two metrics come from offline BM25L tool retrieval. Relevant-tool labels were curated manually. The experiment evaluates candidate retrieval, not LLM tool selection, end-to-end task success or official PLE scores. See the [BM25L evaluation report](docs/tool_retrieval_bm25_report.md).
 
@@ -59,6 +68,13 @@ Built on PLE Minimal Agent, the project interacts with the task container throug
 
 PLE-EngineerAgent integrates task execution, tool capabilities, continuity management and deliverable acceptance in one Harness.
 
+<p align="center">
+  <img src="./docs/images/tables/en-02-architecture-components.svg" width="780" alt="System architecture components and their responsibilities">
+</p>
+
+<details>
+<summary>Show source table (copyable)</summary>
+
 <table>
   <thead>
     <tr><th align="left">Component</th><th align="left">Responsibility</th></tr>
@@ -70,6 +86,8 @@ PLE-EngineerAgent integrates task execution, tool capabilities, continuity manag
     <tr><td align="left" valign="middle"><strong>Runtime Control</strong></td><td align="left" valign="middle">Enforce tool permissions, context budgets, phase deadlines and verification evidence requirements.</td></tr>
   </tbody>
 </table>
+
+</details>
 
 ## Core Design
 
@@ -95,6 +113,13 @@ The Tool System separates tool registration, candidate discovery, schema loading
 
 **Offline retrieval results**
 
+<p align="center">
+  <img src="./docs/images/tables/en-03-retrieval-metrics.svg" width="780" alt="Offline BM25L retrieval results comparing baseline and enhanced indexes">
+</p>
+
+<details>
+<summary>Show source table (copyable)</summary>
+
 <table>
   <thead>
     <tr><th align="left">Metric</th><th align="center">Baseline Index</th><th align="center">Enhanced Index</th><th align="center">Change</th></tr>
@@ -105,6 +130,8 @@ The Tool System separates tool registration, candidate discovery, schema loading
   </tbody>
 </table>
 
+</details>
+
 The enhanced index adds module names and parameter names/descriptions from JSON schemas to tool names and descriptions. This comparison uses 29 original task titles and summaries as queries. Manually rewritten Discovery queries form a separate simulated experiment and are not actual LLM outputs. pp denotes percentage points.
 
 Further reading: [Tool System](docs/tool_system_design.md) · [Tool Discovery](docs/tool_discovery_design.md) · [Tool Retrieval](docs/tool_retrieval_design.md) · [Implementation Report](docs/tool_discovery_implementation_report.md) · [BM25L Evaluation](docs/tool_retrieval_bm25_report.md)
@@ -114,6 +141,13 @@ Further reading: [Tool System](docs/tool_system_design.md) · [Tool Discovery](d
 The Memory System preserves information useful across execution steps, reducing repeated reading, repeated computation and inconsistent decisions after context compression.
 
 The memory file has three fixed sections:
+
+<p align="center">
+  <img src="./docs/images/tables/en-04-memory-sections.svg" width="780" alt="Task memory TASK, KNOWLEDGE and STATE sections and their contents">
+</p>
+
+<details>
+<summary>Show source table (copyable)</summary>
 
 <table>
   <thead>
@@ -126,6 +160,8 @@ The memory file has three fixed sections:
   </tbody>
 </table>
 
+</details>
+
 **Implementation**
 
 - The main LLM manages memory using `memory_read`, `memory_write` and `memory_update`.
@@ -135,6 +171,13 @@ The memory file has three fixed sections:
 - Every `solve()` uses a separate run directory. The current design does not provide cross-task long-term memory.
 
 **Memory vs. Context**
+
+<p align="center">
+  <img src="./docs/images/tables/en-05-memory-vs-context.svg" width="780" alt="Memory and Context systems compared by managed information and responsibility">
+</p>
+
+<details>
+<summary>Show source table (copyable)</summary>
 
 <table>
   <thead>
@@ -146,11 +189,20 @@ The memory file has three fixed sections:
   </tbody>
 </table>
 
+</details>
+
 Further reading: [Memory System Design](docs/memory_system_design.md)
 
 ### 3. Context System: Layered Compression and Context Recovery
 
 The Context System separates the original history archive from the active model input view. It archives original messages before constructing a budgeted request. Compression changes the input view without overwriting the archive.
+
+<p align="center">
+  <img src="./docs/images/tables/en-06-context-levels.svg" width="780" alt="Context System L1 truncation, L2 masking and L3 summarization mechanisms">
+</p>
+
+<details>
+<summary>Show source table (copyable)</summary>
 
 <table>
   <thead>
@@ -162,6 +214,8 @@ The Context System separates the original history archive from the active model 
     <tr><td align="left" valign="middle"><strong>L3 · Summarization</strong></td><td align="left" valign="middle">History summarization</td><td align="left" valign="middle">Reuse the task model to summarize earlier interactions when L2 is insufficient</td></tr>
   </tbody>
 </table>
+
+</details>
 
 **Key constraints**
 
@@ -231,6 +285,13 @@ The report is written to a temporary directory. Evaluation samples are in [tool_
 
 The evaluation service establishes a task session over WebSocket, supplying task instructions, workspace, time limit and available MCP services. The Harness interacts with the task container through TaskBridge and writes deliverables to designated paths.
 
+<p align="center">
+  <img src="./docs/images/tables/en-07-environment-variables.svg" width="780" alt="PLE task integration environment variables and their purposes">
+</p>
+
+<details>
+<summary>Show source table (copyable)</summary>
+
 <table>
   <thead>
     <tr><th align="left">Environment Variable</th><th align="left">Purpose</th></tr>
@@ -243,6 +304,8 @@ The evaluation service establishes a task session over WebSocket, supplying task
     <tr><td align="left" valign="middle"><code>CONTEXT_HARD_INPUT_BUDGET</code></td><td align="left" valign="middle">Optional hard input-token limit after output/reasoning reserves</td></tr>
   </tbody>
 </table>
+
+</details>
 
 Start the Harness:
 
@@ -273,6 +336,13 @@ ple-engineer-agent/
 
 The linked design documents are primarily in Chinese.
 
+<p align="center">
+  <img src="./docs/images/tables/en-08-document-index.svg" width="780" alt="Technical documentation index and descriptions">
+</p>
+
+<details>
+<summary>Show source table (copyable)</summary>
+
 <table>
   <thead>
     <tr><th align="left">Document</th><th align="left">Content</th></tr>
@@ -289,6 +359,8 @@ The linked design documents are primarily in Chinese.
     <tr><td align="left" valign="middle"><a href="docs/tool_catalog.md">Python Tool Catalog</a></td><td align="left" valign="middle">Automatically generated Python tool list</td></tr>
   </tbody>
 </table>
+
+</details>
 
 Development and maintenance conventions: [AGENTS.md](AGENTS.md).
 

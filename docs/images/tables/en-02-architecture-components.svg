@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="265" viewBox="0 0 780 265" role="img" aria-labelledby="table-title table-desc">
+<title id="table-title">System Architecture Components</title>
+<desc id="table-desc">System Architecture Components. Component. Responsibility. Execution Agent. Understand tasks, maintain plans, invoke tools and create deliverables.. Tool / Memory / Context System. Manage tool capabilities, task continuity information and model-visible context, respectively.. Verification Agent. Inspect actual deliverables using an independent context and restricted read-only tools.. Runtime Control. Enforce tool permissions, context budgets, phase deadlines and verification evidence requirements.</desc>
+<rect x="0" y="5" width="780" height="40" fill="#f1f3f5"/>
+<line x1="0" y1="5" x2="780" y2="5" stroke="#555b61" stroke-width="1.4"/>
+<text x="12" y="29" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="13.2" font-weight="650" fill="#30343a">Component</text>
+<text x="302" y="29" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="13.2" font-weight="650" fill="#30343a">Responsibility</text>
+<line x1="0" y1="45" x2="780" y2="45" stroke="#555b61" stroke-width="1.1"/>
+<text x="12" y="76" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">Execution Agent</text>
+<text x="302" y="67" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">Understand tasks, maintain plans, invoke tools and create</text>
+<text x="302" y="85" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">deliverables.</text>
+<line x1="0" y1="99" x2="780" y2="99" stroke="#d7dadd" stroke-width="0.7"/>
+<text x="12" y="130" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">Tool / Memory / Context System</text>
+<text x="302" y="121" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">Manage tool capabilities, task continuity information and</text>
+<text x="302" y="139" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">model-visible context, respectively.</text>
+<line x1="0" y1="153" x2="780" y2="153" stroke="#d7dadd" stroke-width="0.7"/>
+<text x="12" y="184" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">Verification Agent</text>
+<text x="302" y="175" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">Inspect actual deliverables using an independent context and</text>
+<text x="302" y="193" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">restricted read-only tools.</text>
+<line x1="0" y1="207" x2="780" y2="207" stroke="#d7dadd" stroke-width="0.7"/>
+<text x="12" y="238" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">Runtime Control</text>
+<text x="302" y="229" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">Enforce tool permissions, context budgets, phase deadlines and</text>
+<text x="302" y="247" text-anchor="start" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="400" fill="#24292f">verification evidence requirements.</text>
+<line x1="0" y1="261" x2="780" y2="261" stroke="#555b61" stroke-width="1.4"/>
+</svg>

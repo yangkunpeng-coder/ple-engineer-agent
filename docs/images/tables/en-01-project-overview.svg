@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="132" viewBox="0 0 780 132" role="img" aria-labelledby="table-title table-desc">
+<title id="table-title">Project at a Glance</title>
+<desc id="table-desc">126 Python Tools Current Registry; 29 Evaluation Samples Offline retrieval tasks; 93.1% HitRate@5 Enhanced index · original queries; 76.6% MRR@10 Enhanced index · original queries</desc>
+<line x1="0" y1="5" x2="780" y2="5" stroke="#555b61" stroke-width="1.4"/>
+<line x1="0" y1="126" x2="780" y2="126" stroke="#555b61" stroke-width="1.4"/>
+<text x="97.5" y="43" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="29" font-weight="700" fill="#24292f">126</text>
+<text x="97.5" y="70" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="650" fill="#30343a">Python Tools</text>
+<text x="97.5" y="94" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="11.5" fill="#656d76">Current Registry</text>
+<text x="292.5" y="43" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="29" font-weight="700" fill="#24292f">29</text>
+<text x="292.5" y="70" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="650" fill="#30343a">Evaluation Samples</text>
+<text x="292.5" y="94" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="11.5" fill="#656d76">Offline retrieval tasks</text>
+<text x="487.5" y="43" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="29" font-weight="700" fill="#24292f">93.1%</text>
+<text x="487.5" y="70" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="650" fill="#30343a">HitRate@5</text>
+<text x="487.5" y="94" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="11.5" fill="#656d76">Enhanced index · original</text>
+<text x="487.5" y="108" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="11.5" fill="#656d76">queries</text>
+<text x="682.5" y="43" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="29" font-weight="700" fill="#24292f">76.6%</text>
+<text x="682.5" y="70" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="650" fill="#30343a">MRR@10</text>
+<text x="682.5" y="94" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="11.5" fill="#656d76">Enhanced index · original</text>
+<text x="682.5" y="108" text-anchor="middle" font-family="Arial, Helvetica, 'Noto Sans CJK SC', sans-serif" font-size="11.5" fill="#656d76">queries</text>
+</svg>
